@@ -19,7 +19,7 @@
     {% if H.logo %}<img src="{{ H.logo.url }}" alt="">{% else %}<span class="logo"><i class="bi bi-plus-lg"></i></span>{% endif %}
     <span class="d-none d-lg-inline text-truncate" style="max-width:220px">{{ H.name }}</span>
   </a>
-  <span class="demo-badge hide-sm" title="All names, patients and numbers are fictional">Sample hospital — demo data</span>
+  {% block demo_badge %}<span class="demo-badge hide-sm" title="All names, patients and numbers are fictional">Sample hospital — demo data</span>{% endblock %}
   <div class="ms-auto d-flex align-items-center gap-1 gap-md-2">
     <div class="dropdown" id="tourMenu">
       <button class="btn btn-sm btn-tour dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false"><i class="bi bi-signpost-2"></i> Tour</button>

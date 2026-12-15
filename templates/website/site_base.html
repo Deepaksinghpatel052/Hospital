@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% block body_class %}site{% endblock %}
+{% block demo_badge %}{% endblock %}
 {% block head %}
 <script type="application/ld+json">
 {"@context":"https://schema.org","@type":["Hospital","MedicalOrganization"],"name":"{{ H.name|escapejs }}","telephone":"{{ H.phone|escapejs }}",
