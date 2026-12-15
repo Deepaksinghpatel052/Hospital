@@ -1,0 +1,42 @@
+# Hospital Suite: one app container (Django). No Nginx in Docker: the server's own Nginx
+# serves /static/ and /media/ from the folders and proxies everything else to
+# 127.0.0.1:${APP_DOCKER_PORT}. See deploy/nginx-app.conf.
+#
+# Commands:
+#   docker compose up -d            start / restart after a code change (code is mounted, no rebuild)
+#   docker compose up -d --build    only when requirements-server.txt (or the Python version) changes
+#
+# .env values used here (all settings live in .env, nothing is hard-coded):
+#   COMPOSE_PROJECT_NAME  Docker project name, unique per app on the server     (hospital-suite)
+#   CONTAINER_NAME        container name, unique per app on the server          (hospital-suite)
+#   APP_DOCKER_PORT       host port, published on 127.0.0.1 only                (9006)
+#   PYTHON_VERSION        python:<version>-slim base image                        (3.14)
+#   MEDIA_DIR             host folder with client uploads, never touched by
+#                         rebuilds or container removal                          (./media)
+#   DEBUG                 True = Django dev server, False = Gunicorn
+#   GUNICORN_WORKERS      Gunicorn worker processes when DEBUG=False             (3)
+#   SEED_DEMO_IF_EMPTY    load the demo hospital when the database has no users
+#   ...plus every Django setting in .env (SECRET_KEY, ALLOWED_HOSTS, DATABASE_URL, ...),
+#   passed to the app through env_file.
+# Paths inside the container are fixed below; only MEDIA_DIR on the host is configurable.
+
+services:
+  app:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.app
+      args:
+        PYTHON_VERSION: ${PYTHON_VERSION:-3.14}
+    image: ${COMPOSE_PROJECT_NAME:?Set COMPOSE_PROJECT_NAME in .env}-app
+    container_name: ${CONTAINER_NAME:?Set CONTAINER_NAME in .env}
+    env_file: .env
+    environment:
+      MEDIA_ROOT: /app/media
+      STATIC_ROOT: /app/var/static
+      LOG_DIR: /app/var/logs
+    volumes:
+      - .:/app
+      - ${MEDIA_DIR:?Set MEDIA_DIR in .env}:/app/media
+    ports:
+      - "127.0.0.1:${APP_DOCKER_PORT:?Set APP_DOCKER_PORT in .env}:8000"
+    restart: unless-stopped

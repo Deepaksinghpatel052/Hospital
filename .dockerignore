@@ -1,0 +1,11 @@
+venv/
+__pycache__/
+*.pyc
+dist/
+*.zip
+.env
+.env.server
+media/
+var/
+db.sqlite3
+.git/

@@ -1,0 +1,5 @@
+# Server / Docker requirements: the app's packages plus the production web server.
+-r requirements.txt
+gunicorn==27.0.1
+# PostgreSQL driver, used only when DATABASE_URL points to Postgres (empty DATABASE_URL = SQLite).
+psycopg[binary]==3.3.10

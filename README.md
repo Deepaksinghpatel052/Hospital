@@ -20,7 +20,7 @@ copy .env.example .env                    # then set SECRET_KEY (a value is alre
 .\venv\Scripts\python.exe manage.py runserver
 ```
 
-Open **http://127.0.0.1:8000/demo/** (Demo Hub). The website is at http://127.0.0.1:8000/.
+Open **http://127.0.0.1:9006/demo/** (Demo Hub). The website is at http://127.0.0.1:9006/.
 
 (macOS/Linux: use `venv/bin/python` instead of `.\venv\Scripts\python.exe`.)
 
@@ -105,3 +105,61 @@ docs/            DEMO_SCRIPT, MODULES, CONFIGURATION, PRIVACY_NOTES
 ```
 
 Front-end libraries (Bootstrap, Bootstrap Icons, jQuery, Chart.js) load from a CDN, so the presenting laptop needs internet.
+
+## 8. Run with Docker
+
+The Docker image holds only Python and the packages. The code is mounted into the container, so a code
+change needs only a restart. Uploads stay in the `MEDIA_DIR` folder on your computer, and the SQLite database
+stays in `db.sqlite3` in the project folder. Rebuilding or removing the container never touches them.
+
+```powershell
+copy .env.example .env          # skip if you already have .env; check the Docker section in it
+docker compose up -d --build    # first time: builds the image, migrates, loads demo data if the database is empty
+docker compose logs -f app      # watch the start-up (Ctrl+C to stop watching)
+```
+
+Open **http://127.0.0.1:9006/demo/** (the port is `APP_DOCKER_PORT` in `.env`).
+
+- `DEBUG=True` runs the Django dev server, which reloads on code changes. `DEBUG=False` runs Gunicorn; restart after code changes with `docker compose restart app`.
+- Rebuild (`docker compose up -d --build`) only when `requirements.txt` / `requirements-server.txt` change.
+- Commands inside the container: `docker compose exec app python manage.py reset_demo`
+- Stop: `docker compose down` (your data stays).
+
+## 9. Deploy on the server
+
+The server's own Nginx serves `/static/` and `/media/` from the project folder and proxies everything else to
+`127.0.0.1:<APP_DOCKER_PORT>`. Docker runs only the app.
+
+1. **Get the code**
+   ```bash
+   cd /var/www/html/clientDemoProjects
+   git clone https://github.com/Deepaksinghpatel052/Hospital.git hospital
+   cd hospital
+   ```
+2. **Settings**: `cp .env.example .env` and edit it. Change at least:
+   `SECRET_KEY` (new random value), `DEBUG=False`, `ALLOWED_HOSTS=<your domain>`,
+   `CSRF_TRUSTED_ORIGINS=https://<your domain>`, `SERVE_FILES=False`, `SECURE_COOKIES=True`,
+   `APP_DOCKER_PORT` (a port no other app on the server uses), and the email settings if you send email.
+   Set `SECURE_HSTS_SECONDS` once HTTPS works.
+3. **Start**
+   ```bash
+   docker compose up -d --build
+   docker compose logs -f app
+   curl -I http://127.0.0.1:9006/
+   ```
+4. **Nginx + HTTPS**: edit `deploy/nginx-app.conf` (domain, project folder, port), then follow the install
+   commands at the top of that file (`cp` to sites-available, `ln -s`, `certbot certonly --webroot`,
+   `nginx -t && systemctl reload nginx`).
+5. **Backups**: `sh deploy/backup.sh` backs up `MEDIA_DIR` and the database to `backups/`. Add the daily
+   line from `deploy/crontab.txt` with `crontab -e`.
+
+**Update after a code change**
+
+```bash
+cd /var/www/html/clientDemoProjects/hospital
+git pull
+docker compose up -d && docker compose restart app   # migrate and collectstatic run on every start
+# only when requirements changed:
+docker compose up -d --build
+```
+(`docker compose up -d` alone does not restart a container whose settings did not change, hence the `restart`.)
