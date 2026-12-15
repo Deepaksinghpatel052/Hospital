@@ -1,0 +1,31 @@
+Bill Date,Department,Payment Mode,Net Amount,Service Type
+09-12-2026,General Medicine,Arogyasri,8400,Package
+09-12-2026,Paediatrics,UPI,1200,IPD
+09-12-2026,Paediatrics,Cash,6600,Package
+09-12-2026,Nephrology,Cash,4200,IPD
+09-12-2026,Obstetrics & Gynaecology,Arogyasri,2200,Package
+09-12-2026,ENT,Arogyasri,6100,IPD
+09-12-2026,Cardiology,TPA,11600,OPD
+09-12-2026,Obstetrics & Gynaecology,Cash,9900,Package
+09-12-2026,General Medicine,TPA,4400,IPD
+09-12-2026,General Medicine,UPI,7600,OPD
+09-12-2026,Dermatology,Cash,5200,OPD
+09-12-2026,Dermatology,TPA,700,OPD
+09-12-2026,Paediatrics,Cash,3900,OPD
+09-12-2026,Dermatology,Cash,4600,OPD
+09-12-2026,Obstetrics & Gynaecology,Arogyasri,1200,OPD
+09-12-2026,Orthopaedics,UPI,4700,IPD
+09-12-2026,Dermatology,UPI,11400,OPD
+09-12-2026,Emergency & Critical Care,TPA,11000,Package
+09-12-2026,ENT,Arogyasri,6400,OPD
+09-12-2026,Nephrology,UPI,3700,Package
+09-12-2026,Paediatrics,TPA,1600,IPD
+09-12-2026,Obstetrics & Gynaecology,Cash,4100,OPD
+09-12-2026,Nephrology,Cash,7100,IPD
+09-12-2026,Dermatology,TPA,8000,IPD
+09-12-2026,Emergency & Critical Care,Cash,4000,IPD
+09-12-2026,Paediatrics,Arogyasri,3600,IPD
+09-12-2026,Obstetrics & Gynaecology,Arogyasri,9600,IPD
+09-12-2026,ENT,UPI,8300,IPD
+09-12-2026,Cardiology,UPI,7800,IPD
+09-12-2026,Orthopaedics,Cash,7300,Package

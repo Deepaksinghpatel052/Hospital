@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}{{ a.title }}{% endblock %}
+{% block subnav %}{% include "nabh/_subnav.html" %}{% endblock %}
+{% block content %}
+<div class="container py-2" style="max-width:1100px">
+  <div class="page-head"><div><a href="{% url 'nabh:audits' %}" class="small">← Audits</a><h1>{{ a.title }}</h1><div class="question">{{ a.area }} · {{ a.auditor }} · {{ a.scheduled_date|dmy }}</div></div>
+    <form method="post" class="d-flex gap-2">{% csrf_token %}<input type="hidden" name="form" value="status"><label class="visually-hidden" for="ast">Status</label><select class="form-select" id="ast" name="status" onchange="this.form.submit()">{% for k, v in statuses %}<option value="{{ k }}" {% if k == a.status %}selected{% endif %}>{{ v }}</option>{% endfor %}</select></form></div>
+  <div class="row g-3">
+    <div class="col-md-4"><div class="card p-3"><div class="card-title-sm mb-2">Checklist</div><ul class="small ps-3 mb-0">{% for c in checklist %}<li>{{ c }}</li>{% endfor %}</ul></div>
+      <div class="card p-3 mt-3"><div class="card-title-sm mb-2">Add a finding</div>
+        <form method="post">{% csrf_token %}<input type="hidden" name="form" value="finding">{% for f in form %}<div class="mb-2"><label class="form-label small" for="{{ f.id_for_label }}">{{ f.label }}</label>{{ f }}</div>{% endfor %}<button class="btn btn-brand btn-sm">Add finding</button></form></div></div>
+    <div class="col-md-8"><div class="card p-3" id="findings"><div class="card-title-sm mb-2">Findings → CAPA {% explain "Every audit finding gets an owner and a due date until it is closed with evidence." %}</div>
+      {% for f in a.findings.all %}
+      <div class="border rounded-3 p-2 mb-2">
+        <div class="d-flex justify-content-between"><span>{{ f.text }}</span><span class="chip text-bg-{{ f.severity|status_class }}">{{ f.get_severity_display }}</span></div>
+        {% for c in f.capas.all %}<div class="small mt-1"><i class="bi bi-arrow-return-right"></i> CAPA: {{ c.title }} · {{ c.owner }} · due {{ c.due_date|dmy }} <span class="chip text-bg-{{ c.status|status_class }}">{{ c.get_status_display }}</span>{% if c.is_overdue %} <span class="chip text-bg-danger">Overdue</span>{% endif %}</div>
+        {% empty %}<button class="btn btn-sm btn-outline-danger mt-2 raise-capa" data-finding="{{ f.id }}" data-text="{{ f.text }}"><i class="bi bi-wrench-adjustable"></i> Raise CAPA</button>{% endfor %}
+      </div>
+      {% empty %}<div class="empty">No findings yet.</div>{% endfor %}
+    </div></div>
+  </div>
+</div>
+{% include "nabh/_capa_modal.html" %}
+{% endblock %}
+{% block scripts %}<script>
+$(".raise-capa").on("click", function () { $("#capaFinding").val($(this).data("finding")); $("#capaModal [name=title]").val("Fix: " + $(this).data("text")); bootstrap.Modal.getOrCreateInstance($("#capaModal")[0]).show(); });
+</script>{% endblock %}

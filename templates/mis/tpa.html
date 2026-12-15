@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Outstanding TPA claims{% endblock %}
+{% block subnav %}{% include "mis/_subnav.html" %}{% endblock %}
+{% block content %}
+<div class="container py-2">
+  <div class="page-head"><div><h1>Outstanding TPA / insurance claims</h1><div class="question">Which insurers owe us money, and for how long?</div></div>
+    <a href="#" class="btn btn-outline-secondary" data-locked="tpa" data-title="Insurance / TPA claim workflow" data-text="Track every pre-auth and claim stage so collections from insurers come in faster."><i class="bi bi-lock"></i> Claim workflow</a></div>
+  <div class="card"><div class="table-responsive"><table class="table table-sm table-hover mb-0">
+    <thead class="table-light"><tr><th>Claim</th><th>Patient</th><th>Insurer / TPA</th><th class="text-end">Amount</th><th>Submitted</th><th class="text-end">Age</th><th>Status</th></tr></thead>
+    <tbody>{% for c in claims %}<tr class="{% if c.age > limit %}table-danger{% endif %}"><td>{{ c.claim_no }}</td><td>{{ c.patient_name }}</td><td>{{ c.insurer }}</td><td class="text-end">{{ c.amount|inr }}</td><td>{{ c.submitted_on|dmy }}</td><td class="text-end">{{ c.age }} d</td><td><span class="chip text-bg-{{ c.status|status_class }}">{{ c.get_status_display }}</span></td></tr>
+    {% empty %}<tr><td colspan="7"><div class="empty">No outstanding claims.</div></td></tr>{% endfor %}</tbody>
+  </table></div></div>
+  <p class="hint mt-2">Rows in red are older than {{ limit }} days (set in config).</p>
+</div>
+{% endblock %}

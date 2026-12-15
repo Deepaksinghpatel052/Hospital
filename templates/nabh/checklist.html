@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}{{ ch.code }} checklist{% endblock %}
+{% block subnav %}{% include "nabh/_subnav.html" %}{% endblock %}
+{% block content %}
+<div class="container-fluid px-3" style="max-width:1400px">
+  <div class="page-head">
+    <div><h1>{{ ch.code }} – {{ ch.name }}</h1><div class="question">What is done and what is pending in this chapter? · <strong id="chPct">{{ r.pct }}%</strong> ready</div></div>
+    <div class="d-flex gap-2 flex-wrap">
+      <a class="btn btn-outline-brand" href="{% url 'nabh:checklist_import' %}"><i class="bi bi-file-earmark-excel"></i> Import checklist from Excel</a>
+    </div>
+  </div>
+  <div class="d-flex flex-wrap gap-1 mb-3">{% for c in chapters %}<a class="btn btn-sm {% if c.code == ch.code %}btn-brand{% else %}btn-outline-secondary{% endif %}" href="{% url 'nabh:checklist' c.code %}">{{ c.code }}</a>{% endfor %}
+    <span class="ms-auto"><form method="get" class="d-inline"><label class="visually-hidden" for="sf">Status</label><select class="form-select form-select-sm" id="sf" name="status" onchange="this.form.submit()"><option value="">All statuses</option>{% for k, v in statuses %}<option value="{{ k }}" {% if k == status %}selected{% endif %}>{{ v }}</option>{% endfor %}</select></form></span></div>
+  <p class="hint">Requirement texts below are short illustrative summaries written for this demo – not official NABH text. Load your licensed standards with “Import checklist from Excel”.</p>
+  <div class="card" id="checklistTable"><div class="table-responsive"><table class="table table-sm align-middle mb-0">
+    <thead class="table-light"><tr><th style="width:90px">Code</th><th>Requirement</th><th>Owner</th><th style="width:170px">Status</th><th style="width:150px">Due</th><th style="width:220px">Evidence</th></tr></thead>
+    <tbody>{% for q in reqs %}
+      <tr id="req-{{ q.id }}" data-id="{{ q.id }}">
+        <td class="fw-semibold">{{ q.code }}</td>
+        <td>{{ q.summary }}<input class="form-control form-control-sm mt-1 req-comment" value="{{ q.comments }}" placeholder="Add a comment" aria-label="Comment"></td>
+        <td class="small">{{ q.owner_person }}<div class="text-muted">{{ q.owner_department }}</div></td>
+        <td><select class="form-select form-select-sm req-status" aria-label="Status">{% for k, v in statuses %}<option value="{{ k }}" {% if k == q.status %}selected{% endif %}>{{ v }}</option>{% endfor %}</select></td>
+        <td><input type="date" class="form-control form-control-sm req-due" value="{{ q.due_date|date:'Y-m-d' }}" aria-label="Due date">{% if q.is_overdue %}<span class="chip text-bg-danger mt-1">Overdue</span>{% endif %}</td>
+        <td class="small">
+          <div class="ev-list">{% for e in q.evidence.all %}<a href="{{ e.file.url }}" target="_blank" class="d-block text-truncate" style="max-width:200px"><i class="bi bi-paperclip"></i> {{ e.file.name|cut:"evidence/" }}</a>{% endfor %}</div>
+          <label class="btn btn-sm btn-outline-secondary mt-1 mb-0"><i class="bi bi-upload"></i> Upload<input type="file" class="d-none ev-file" accept="{{ CFG.UPLOAD_ALLOWED_EXT|join:',' }}"></label>
+        </td>
+      </tr>
+    {% empty %}<tr><td colspan="6"><div class="empty">No items match.</div></td></tr>{% endfor %}</tbody>
+  </table></div></div>
+</div>
+{% endblock %}
+{% block scripts %}<script>
+function saveReq($tr, data) {
+  $.post("/nabh/requirement/" + $tr.data("id") + "/", data).done(function (r) { toast(r.message + " Chapter " + r.pct + "% · overall " + r.overall + "%"); $("#chPct").text(r.pct + "%"); }).fail(ajaxError);
+}
+$(".req-status").on("change", function () { saveReq($(this).closest("tr"), { status: this.value }); });
+$(".req-due").on("change", function () { saveReq($(this).closest("tr"), { due_date: this.value }); });
+$(".req-comment").on("change", function () { saveReq($(this).closest("tr"), { comments: this.value }); });
+$(".ev-file").on("change", function () {
+  const $tr = $(this).closest("tr"), fd = new FormData(); fd.append("file", this.files[0]);
+  $.ajax({ url: "/nabh/requirement/" + $tr.data("id") + "/evidence/", type: "POST", data: fd, processData: false, contentType: false })
+    .done(function (r) { toast(r.message); $tr.find(".ev-list").append($('<a target="_blank" class="d-block text-truncate"></a>').attr("href", r.url).text("📎 " + r.name)); }).fail(ajaxError);
+});
+</script>{% endblock %}

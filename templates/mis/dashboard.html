@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% block title %}Management MIS{% endblock %}
+{% block subnav %}{% include "mis/_subnav.html" %}{% endblock %}
+{% block content %}
+<div class="container-fluid px-3" style="max-width:1400px">
+  <div class="page-head">
+    <div><h1>Hospital at a glance</h1><div class="question">{% if start == end %}{{ start|dmy }}{% else %}{{ start|dmy }} to {{ end|dmy }}{% endif %}{% if dept %} · {{ dept.name }}{% endif %} · How is the hospital doing?</div></div>
+    <div class="d-flex flex-wrap gap-2 no-print">
+      <a class="btn btn-outline-brand" href="{% url 'mis:summary_pdf' %}?{{ qs }}" target="_blank"><i class="bi bi-file-earmark-pdf"></i> PDF report</a>
+      <button class="btn btn-success" id="morningSummary"><i class="bi bi-whatsapp"></i> Owner's morning summary</button>
+    </div>
+  </div>
+  <form class="card p-2 mb-3 no-print" method="get" id="misFilters">
+    <div class="d-flex flex-wrap gap-2 align-items-center">
+      <div class="btn-group flex-wrap" role="group" aria-label="Date range">
+        <button name="range" value="today" class="btn btn-sm {% if range == 'today' %}btn-brand{% else %}btn-outline-secondary{% endif %}">Today</button>
+        <button name="range" value="yesterday" class="btn btn-sm {% if range == 'yesterday' %}btn-brand{% else %}btn-outline-secondary{% endif %}">Yesterday</button>
+        <button name="range" value="week" class="btn btn-sm {% if range == 'week' %}btn-brand{% else %}btn-outline-secondary{% endif %}">This week</button>
+        <button name="range" value="month" class="btn btn-sm {% if range == 'month' %}btn-brand{% else %}btn-outline-secondary{% endif %}">This month</button>
+      </div>
+      <div class="d-flex gap-1 align-items-center"><label class="visually-hidden" for="cs">From</label><input type="date" class="form-control form-control-sm" id="cs" name="start" value="{{ start|date:'Y-m-d' }}"><span class="small">to</span><label class="visually-hidden" for="ce">To</label><input type="date" class="form-control form-control-sm" id="ce" name="end" value="{{ end|date:'Y-m-d' }}"><button name="range" value="custom" class="btn btn-sm btn-outline-secondary">Apply</button></div>
+      <label class="visually-hidden" for="dsel">Department</label>
+      <select class="form-select form-select-sm w-auto" id="dsel" name="dept" onchange="location.search='?range={{ range }}&start={{ start|date:'Y-m-d' }}&end={{ end|date:'Y-m-d' }}&dept='+this.value"><option value="">All departments</option>{% for d in departments %}<option value="{{ d.id }}" {% if dept.id == d.id %}selected{% endif %}>{{ d.name }}</option>{% endfor %}</select>
+    </div>
+  </form>
+
+  <div class="row g-2 g-md-3 mb-3" id="kpiTiles">
+    <div class="col-6 col-lg-3"><div class="kpi"><i class="bi bi-people ico"></i><div class="label">OPD visits <span class="kpi-help" data-bs-toggle="tooltip" title="{{ help.opd }}"><i class="bi bi-info-circle"></i></span></div><div class="value">{{ k.opd_total|num }}</div><div class="sub">{{ k.opd_new|num }} new · {{ k.opd_followup|num }} follow-up</div></div></div>
+    <div class="col-6 col-lg-3"><div class="kpi {% if k.occupancy_pct >= targets.occupancy_pct %}good{% else %}warn{% endif %}" id="kpiOccupancy"><i class="bi bi-hospital ico"></i><div class="label">Bed occupancy <span class="kpi-help" data-bs-toggle="tooltip" title="{{ help.occupancy }}"><i class="bi bi-info-circle"></i></span></div><div class="value">{{ k.occupancy_pct }}%</div><div class="sub">Now {{ k.occupancy_now }}% · target {{ targets.occupancy_pct }}%</div></div></div>
+    <div class="col-6 col-lg-3"><div class="kpi"><i class="bi bi-cash-stack ico"></i><div class="label">Collections <span class="kpi-help" data-bs-toggle="tooltip" title="{{ help.collections }}"><i class="bi bi-info-circle"></i></span></div><div class="value">{{ k.collections_total|inr_short }}</div><div class="sub">Cash {{ k.collections.cash|inr_short }} · TPA {{ k.collections.insurance|inr_short }} · Scheme {{ k.collections.scheme|inr_short }}</div></div></div>
+    <div class="col-6 col-lg-3"><div class="kpi {% if k.tpa_aged %}bad{% endif %}"><i class="bi bi-hourglass-split ico"></i><div class="label">TPA outstanding <span class="kpi-help" data-bs-toggle="tooltip" title="{{ help.tpa }}"><i class="bi bi-info-circle"></i></span></div><div class="value">{{ k.tpa_outstanding|inr_short }}</div><div class="sub">{{ k.tpa_count }} claims · {{ k.tpa_aged }} older than {{ CFG.TPA_CLAIM_AGEING_DAYS }} days</div></div></div>
+    <div class="col-6 col-lg-2"><div class="kpi"><i class="bi bi-box-arrow-in-right ico"></i><div class="label">Admissions <span class="kpi-help" data-bs-toggle="tooltip" title="{{ help.admissions }}"><i class="bi bi-info-circle"></i></span></div><div class="value">{{ k.admissions }}</div><div class="sub">{{ k.discharges }} discharges <span class="kpi-help" data-bs-toggle="tooltip" title="{{ help.discharges }}"><i class="bi bi-info-circle"></i></span></div></div></div>
+    <div class="col-6 col-lg-2"><div class="kpi {% if k.alos and k.alos > targets.alos_days %}warn{% endif %}"><i class="bi bi-calendar-range ico"></i><div class="label">Avg stay <span class="kpi-help" data-bs-toggle="tooltip" title="{{ help.alos }}"><i class="bi bi-info-circle"></i></span></div><div class="value">{{ k.alos }} d</div><div class="sub">target ≤ {{ targets.alos_days }} d</div></div></div>
+    <div class="col-6 col-lg-2"><div class="kpi {% if k.no_show_pct > targets.no_show_pct %}bad{% else %}good{% endif %}"><i class="bi bi-person-x ico"></i><div class="label">No-shows <span class="kpi-help" data-bs-toggle="tooltip" title="{{ help.no_show }}"><i class="bi bi-info-circle"></i></span></div><div class="value">{{ k.no_show_pct }}%</div><div class="sub">{{ k.no_shows }} missed · target ≤ {{ targets.no_show_pct }}%</div></div></div>
+    <div class="col-6 col-lg-3"><div class="kpi"><i class="bi bi-globe2 ico"></i><div class="label">Online bookings <span class="kpi-help" data-bs-toggle="tooltip" title="{{ help.online }}"><i class="bi bi-info-circle"></i></span></div><div class="value">{{ k.online_pct }}%</div><div class="sub">{{ k.online|num }} online · {{ k.walkin|num }} walk-in/phone</div></div></div>
+    <div class="col-12 col-lg-3"><div class="kpi"><i class="bi bi-funnel ico"></i><div class="label">Enquiries <span class="kpi-help" data-bs-toggle="tooltip" title="{{ help.enquiries }}"><i class="bi bi-info-circle"></i></span></div><div class="value">{{ k.enquiries }}</div><div class="sub">{{ k.conversion_pct }}% converted · target {{ targets.conversion_pct }}%</div></div></div>
+  </div>
+
+  <div class="row g-3">
+    <div class="col-lg-4 order-lg-2">
+      <div class="card p-3 mb-3" id="exceptionsPanel">
+        <div class="card-title-sm mb-2"><i class="bi bi-exclamation-triangle text-danger"></i> Needs attention {% explain "The dashboard tells the owner what to act on, not just numbers." %}</div>
+        {% for e in exceptions %}<div class="d-flex gap-2 py-2 border-bottom small"><i class="bi bi-{{ e.icon }} text-{{ e.level }} fs-5"></i><span>{{ e.text }}</span></div>
+        {% empty %}<div class="empty"><i class="bi bi-check2-circle text-success"></i>All clear.</div>{% endfor %}
+      </div>
+      <div class="card p-3 mb-3"><div class="card-title-sm mb-2">Collections by payer</div><canvas id="chPayer" height="220" role="img" aria-label="Collections by payer"></canvas></div>
+      <div class="card p-3"><div class="card-title-sm mb-2">Top enquiry sources</div><canvas id="chRef" height="220" role="img" aria-label="Top referral sources"></canvas></div>
+    </div>
+    <div class="col-lg-8 order-lg-1">
+      <div class="card p-3 mb-3" id="opdTrend"><div class="card-title-sm mb-2">OPD trend by day</div><canvas id="chTrend" height="110" role="img" aria-label="OPD trend"></canvas></div>
+      <div class="row g-3">
+        <div class="col-md-6"><div class="card p-3 h-100"><div class="card-title-sm mb-2">Department-wise OPD and revenue</div><canvas id="chDept" height="260" role="img" aria-label="Department OPD and revenue"></canvas></div></div>
+        <div class="col-md-6"><div class="card p-3 h-100"><div class="card-title-sm mb-2">Doctor-wise OPD (top 10)</div><canvas id="chDoc" height="260" role="img" aria-label="Doctor-wise OPD"></canvas></div></div>
+        <div class="col-12"><div class="card p-3"><div class="card-title-sm mb-2">Occupancy trend by ward (%)</div><canvas id="chOcc" height="110" role="img" aria-label="Occupancy by ward"></canvas></div></div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script><script>
+const BRAND = getComputedStyle(document.documentElement).getPropertyValue("--brand").trim();
+const PAL = [BRAND, "#f59e0b", "#6366f1", "#16a34a", "#dc2626", "#0284c7", "#a855f7", "#64748b", "#14b8a6", "#e11d48"];
+Chart.defaults.font.family = getComputedStyle(document.body).fontFamily; Chart.defaults.plugins.legend.position = "bottom";
+const inrS = (v) => v >= 1e7 ? "₹" + (v / 1e7).toFixed(2) + " Cr" : v >= 1e5 ? "₹" + (v / 1e5).toFixed(1) + " L" : "₹" + Math.round(v).toLocaleString("en-IN");
+$.getJSON("{% url 'mis:charts' %}?{{ qs|escapejs }}").done(function (c) {
+  new Chart(chTrend, { type: "bar", data: { labels: c.trend.labels, datasets: [{ label: "New", data: c.trend.new, backgroundColor: BRAND }, { label: "Follow-up", data: c.trend.followup, backgroundColor: "#94a3b8" }] }, options: { scales: { x: { stacked: true }, y: { stacked: true } } } });
+  new Chart(chDept, { type: "bar", data: { labels: c.dept.labels, datasets: [{ label: "OPD visits", data: c.dept.opd, backgroundColor: BRAND, yAxisID: "y" }, { label: "Revenue", data: c.dept.revenue, backgroundColor: "#f59e0b", yAxisID: "y1" }] },
+    options: { indexAxis: "x", scales: { y1: { position: "right", grid: { display: false }, ticks: { callback: inrS } }, x: { ticks: { autoSkip: false, maxRotation: 60, font: { size: 10 } } } }, plugins: { tooltip: { callbacks: { label: (ctx) => ctx.dataset.yAxisID === "y1" ? "Revenue " + inrS(ctx.raw) : "OPD " + ctx.raw } } } } });
+  new Chart(chDoc, { type: "bar", data: { labels: c.doctor.labels, datasets: [{ label: "OPD visits", data: c.doctor.data, backgroundColor: BRAND }] }, options: { indexAxis: "y", plugins: { legend: { display: false } } } });
+  new Chart(chOcc, { type: "line", data: { labels: c.occupancy.labels, datasets: c.occupancy.series.map((s, i) => ({ label: s.label, data: s.data, borderColor: PAL[i], backgroundColor: PAL[i], tension: .3, pointRadius: 0, borderWidth: 2 })) }, options: { scales: { y: { min: 0, max: 100 } } } });
+  new Chart(chPayer, { type: "doughnut", data: { labels: c.payer.labels, datasets: [{ data: c.payer.data, backgroundColor: [BRAND, "#f59e0b", "#6366f1"] }] }, options: { plugins: { tooltip: { callbacks: { label: (ctx) => ctx.label + ": " + inrS(ctx.raw) } } } } });
+  new Chart(chRef, { type: "bar", data: { labels: c.referral.labels, datasets: [{ label: "Enquiries", data: c.referral.data, backgroundColor: "#6366f1" }] }, options: { indexAxis: "y", plugins: { legend: { display: false } } } });
+});
+$("#morningSummary").on("click", function () { $.getJSON("{% url 'mis:summary_preview' %}").done((r) => showWA("Owner's morning summary (8 am)", r.message, r.wa)); });
+</script>{% endblock %}

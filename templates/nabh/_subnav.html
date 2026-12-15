@@ -1,0 +1,11 @@
+{% with p=request.path %}
+<div class="subnav no-print"><div class="container-fluid px-3"><ul class="nav">
+  <li class="nav-item"><a class="nav-link {% if p == '/nabh/' %}active{% endif %}" href="{% url 'nabh:dashboard' %}"><i class="bi bi-speedometer2"></i> Readiness</a></li>
+  <li class="nav-item"><a class="nav-link {% if '/chapter/' in p or 'checklist' in p %}active{% endif %}" href="{% url 'nabh:checklist' 'AAC' %}"><i class="bi bi-list-check"></i> Checklists</a></li>
+  <li class="nav-item"><a class="nav-link {% if 'documents' in p %}active{% endif %}" href="{% url 'nabh:documents' %}"><i class="bi bi-folder2-open"></i> Documents</a></li>
+  <li class="nav-item"><a class="nav-link {% if 'audits' in p %}active{% endif %}" href="{% url 'nabh:audits' %}"><i class="bi bi-clipboard-check"></i> Internal audits</a></li>
+  <li class="nav-item"><a class="nav-link {% if '/capa/' in p %}active{% endif %}" href="{% url 'nabh:capas' %}"><i class="bi bi-wrench-adjustable"></i> CAPA</a></li>
+  <li class="nav-item"><a class="nav-link {% if 'incidents' in p %}active{% endif %}" href="{% url 'nabh:incidents' %}"><i class="bi bi-exclamation-octagon"></i> Incidents</a></li>
+  <li class="nav-item"><a class="nav-link {% if 'indicators' in p %}active{% endif %}" href="{% url 'nabh:indicators' %}"><i class="bi bi-graph-up"></i> Quality indicators</a></li>
+</ul></div></div>
+{% endwith %}

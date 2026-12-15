@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Staff login{% endblock %}
+{% block content %}
+<div class="container py-5" style="max-width:440px">
+  <div class="card p-4">
+    <h1 class="h4 fw-bold">Staff login</h1>
+    <p class="hint">Demo users: admin, frontdesk, doctor, management, quality, marketing · password <code>demo12345</code>. Or use the role switcher at the top.</p>
+    <form method="post">{% csrf_token %}
+      {% if form.errors %}<div class="alert alert-danger py-2">Wrong username or password.</div>{% endif %}
+      <div class="mb-3"><label class="form-label" for="id_username">Username</label><input class="form-control" name="username" id="id_username" required autofocus></div>
+      <div class="mb-3"><label class="form-label" for="id_password">Password</label><input class="form-control" type="password" name="password" id="id_password" required></div>
+      <input type="hidden" name="next" value="{{ next }}">
+      <button class="btn btn-brand w-100">Log in</button>
+    </form>
+  </div>
+</div>
+{% endblock %}

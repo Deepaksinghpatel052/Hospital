@@ -1,0 +1,12 @@
+{% with p=request.path %}
+<div class="subnav no-print"><div class="container-fluid px-3"><ul class="nav">
+  <li class="nav-item"><a class="nav-link {% if p == '/opd/' %}active{% endif %}" href="{% url 'hospital:opd_board' %}"><i class="bi bi-calendar-check"></i> OPD board</a></li>
+  <li class="nav-item"><a class="nav-link {% if '/opd/doctor/' in p %}active{% endif %}" href="{% url 'hospital:doctor_queue' %}"><i class="bi bi-clipboard2-pulse"></i> Doctor queue</a></li>
+  {% if current_role != 'doctor' %}
+  <li class="nav-item"><a class="nav-link {% if 'no-shows' in p %}active{% endif %}" href="{% url 'hospital:no_shows' %}"><i class="bi bi-person-x"></i> No-shows</a></li>
+  <li class="nav-item"><a class="nav-link" href="{% url 'hospital:token_display' %}" target="_blank" id="tokenScreenLink" title="Open on the waiting-area TV"><i class="bi bi-tv"></i> Token screen (TV) <i class="bi bi-box-arrow-up-right small"></i></a></li>
+  <li class="nav-item"><a class="nav-link {% if p == '/beds/' %}active{% endif %}" href="{% url 'hospital:bed_board' %}"><i class="bi bi-hospital"></i> Bed board</a></li>
+  <li class="nav-item"><a class="nav-link {% if 'admissions' in p %}active{% endif %}" href="{% url 'hospital:admissions' %}"><i class="bi bi-list-check"></i> Admissions</a></li>
+  {% endif %}
+</ul></div></div>
+{% endwith %}

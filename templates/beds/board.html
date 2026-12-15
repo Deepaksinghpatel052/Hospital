@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% block title %}Bed board{% endblock %}
+{% block subnav %}{% include "opd/_subnav.html" %}{% endblock %}
+{% block content %}
+<div class="container-fluid px-3">
+  <div class="page-head">
+    <div><h1>Bed board</h1><div class="question">How full are we right now?</div></div>
+    <div class="his-note"><i class="bi bi-arrow-repeat"></i> In a live setup, bed status can be synced from your HIS.</div>
+  </div>
+  <div class="row g-2 mb-3" id="bedCounts">
+    <div class="col-6 col-md-3"><div class="kpi {% if occ.pct >= 90 %}bad{% elif occ.pct >= 75 %}warn{% else %}good{% endif %}"><div class="label">Occupancy {% explain "Occupied beds divided by beds in service (blocked beds excluded). Feeds the MIS live." %}</div><div class="value" id="occPct">{{ occ.pct }}%</div><div class="sub"><span id="occN">{{ occ.occupied }}</span> of {{ occ.total }} beds in service</div></div></div>
+    <div class="col-6 col-md-3"><div class="kpi good"><div class="label">Vacant now</div><div class="value">{{ counts.vacant }}</div><div class="sub">ready to admit</div></div></div>
+    <div class="col-6 col-md-3"><div class="kpi warn"><div class="label">Cleaning</div><div class="value">{{ counts.cleaning }}</div><div class="sub">free soon</div></div></div>
+    <div class="col-6 col-md-3"><div class="kpi"><div class="label">Reserved / blocked</div><div class="value">{{ counts.reserved }} / {{ counts.blocked }}</div></div></div>
+  </div>
+  <div class="legend mb-3"><span><i class="sw vacant"></i>Vacant</span><span><i class="sw occupied"></i>Occupied</span><span><i class="sw reserved"></i>Reserved</span><span><i class="sw cleaning"></i>Cleaning</span><span><i class="sw blocked"></i>Blocked</span><span class="text-muted">Click a bed to admit, transfer, discharge or change status.</span></div>
+  <div class="row g-3" id="bedBoard">
+    {% for w in wards %}
+    <div class="col-xl-6"><div class="card p-3 h-100">
+      <div class="d-flex justify-content-between align-items-center mb-2">
+        <div><span class="fw-bold">{{ w.ward.name }}</span> <span class="small text-muted">· Floor {{ w.ward.floor }} · {{ w.ward.daily_rate|inr }}/day</span></div>
+        <span class="chip text-bg-{% if w.pct >= 90 %}danger{% elif w.pct >= 75 %}warning{% else %}success{% endif %}">{{ w.occ }}/{{ w.usable }} · {{ w.pct }}%</span>
+      </div>
+      <div class="bed-grid">
+        {% for b in w.beds %}
+        <div class="bed {{ b.status }}" data-bed="{{ b.id }}" tabindex="0" role="button" aria-label="{{ b }} {{ b.get_status_display }}">
+          <i class="bi bi-{% if b.status == 'occupied' %}person-fill{% elif b.status == 'cleaning' %}stars{% elif b.status == 'blocked' %}slash-circle{% elif b.status == 'reserved' %}bookmark{% else %}plus-circle{% endif %}"></i>{{ b.number }}
+          {% if b.patient_name %}<div class="pt">{{ b.patient_name }}</div>{% endif %}
+        </div>
+        {% endfor %}
+      </div>
+    </div></div>
+    {% endfor %}
+  </div>
+</div>
+
+<div class="modal fade" id="bedModal" tabindex="-1"><div class="modal-dialog modal-dialog-centered"><div class="modal-content">
+  <div class="modal-header"><h5 class="modal-title" id="bedTitle">Bed</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+  <div class="modal-body" id="bedBody"></div>
+</div></div></div>
+<template id="admitTpl">
+  <form class="bed-form" data-action="admit">
+    <div class="row g-2">
+      <div class="col-8"><label class="form-label small" for="an">Patient name</label><input class="form-control" id="an" name="name" required></div>
+      <div class="col-4"><label class="form-label small" for="aa">Age</label><input class="form-control" id="aa" name="age" type="number" min="0"></div>
+      <div class="col-6"><label class="form-label small" for="am">Mobile</label><input class="form-control" id="am" name="mobile" required></div>
+      <div class="col-6"><label class="form-label small" for="ap">Payer</label><select class="form-select" id="ap" name="payer">{% for k, v in payers %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</select></div>
+      <div class="col-8"><label class="form-label small" for="ad">Doctor</label><select class="form-select" id="ad" name="doctor">{% for d in doctors %}<option value="{{ d.id }}">{{ d.name }}</option>{% endfor %}</select></div>
+      <div class="col-4"><label class="form-label small" for="ae">Expected days</label><input class="form-control" id="ae" name="expected_days" type="number" value="3" min="1"></div>
+      <div class="col-12"><label class="form-label small" for="ar">Reason (non-clinical)</label><input class="form-control" id="ar" name="reason" placeholder="e.g. Planned surgery"></div>
+    </div>
+    <button class="btn btn-brand w-100 mt-3">Admit patient</button>
+  </form>
+</template>
+{% endblock %}
+{% block scripts %}<script>
+let curBed = null;
+function bedAction(action, data) {
+  $.post("/beds/" + curBed + "/action/", Object.assign({ action: action }, data || {})).done(function (r) {
+    toast(r.message); bootstrap.Modal.getInstance($("#bedModal")[0]).hide(); setTimeout(() => location.reload(), 500);
+  }).fail(ajaxError);
+}
+function openBed(id) {
+  curBed = id;
+  $.getJSON("/beds/" + id + "/").done(function (b) {
+    $("#bedTitle").text(b.label + " · " + b.status_label);
+    const $b = $("#bedBody").empty();
+    if (b.admission) {
+      const a = b.admission;
+      $b.append(`<dl class="row small"><dt class="col-4">Patient</dt><dd class="col-8">${esc(a.patient)} (${esc(a.uhid)})</dd><dt class="col-4">Doctor</dt><dd class="col-8">${esc(a.doctor || "-")}</dd>
+        <dt class="col-4">Admitted</dt><dd class="col-8">${esc(a.since)} · ${a.los} day(s)</dd><dt class="col-4">Expected discharge</dt><dd class="col-8">${esc(a.expected || "-")}</dd><dt class="col-4">Payer</dt><dd class="col-8">${esc(a.payer)}</dd></dl>`);
+      const opts = b.vacant_beds.map((v) => `<option value="${v.id}">${esc(v.label)}</option>`).join("");
+      $b.append(`<div class="d-flex gap-2 mb-2"><select class="form-select form-select-sm" id="toBed" aria-label="Transfer to">${opts}</select><button class="btn btn-sm btn-outline-brand text-nowrap" id="doTransfer">Transfer</button></div>
+        <button class="btn btn-danger w-100" id="doDischarge"><i class="bi bi-box-arrow-right"></i> Discharge</button>`);
+    } else {
+      if (["vacant", "reserved"].includes(b.status)) $b.append($("#admitTpl").html());
+      $b.append(`<div class="d-flex flex-wrap gap-2 mt-3">${["vacant", "cleaning", "reserved", "blocked"].filter((s) => s !== b.status).map((s) => `<button class="btn btn-sm btn-outline-secondary" data-set="${s}">Mark ${s}</button>`).join("")}</div>`);
+    }
+    bootstrap.Modal.getOrCreateInstance($("#bedModal")[0]).show();
+  });
+}
+$("#bedBoard").on("click keypress", ".bed", function (e) { if (e.type === "keypress" && e.key !== "Enter") return; openBed($(this).data("bed")); });
+$("#bedBody").on("submit", ".bed-form", function (e) { e.preventDefault(); bedAction("admit", Object.fromEntries(new FormData(this))); });
+$("#bedBody").on("click", "#doDischarge", () => confirm("Discharge this patient?") && bedAction("discharge"));
+$("#bedBody").on("click", "#doTransfer", () => bedAction("transfer", { to_bed: $("#toBed").val() }));
+$("#bedBody").on("click", "[data-set]", function () { bedAction($(this).data("set")); });
+</script>{% endblock %}

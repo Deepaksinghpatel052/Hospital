@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}NABH readiness{% endblock %}
+{% block subnav %}{% include "nabh/_subnav.html" %}{% endblock %}
+{% block content %}
+<div class="container-fluid px-3" style="max-width:1400px">
+  <div class="page-head">
+    <div><h1>NABH readiness</h1><div class="question">Are we ready for the assessment, and what is still pending?</div></div>
+    <div class="d-flex gap-2"><a class="btn btn-brand" href="{% url 'nabh:report_pdf' %}" target="_blank" id="mockReport"><i class="bi bi-file-earmark-pdf"></i> Mock assessment report</a></div>
+  </div>
+  <div class="row g-3 mb-3">
+    <div class="col-lg-4"><div class="card p-3 h-100 d-flex flex-row align-items-center gap-3" id="overallReadiness">
+      <div class="ring" style="--p:{{ overall }};--c:{% if overall >= 80 %}var(--ok){% elif overall >= 60 %}var(--warn){% else %}var(--bad){% endif %}"><div><strong>{{ overall }}%</strong><span class="small text-muted">ready</span></div></div>
+      <div><div class="fw-bold">Overall readiness {% explain "Compliant = 1, partially compliant = 0.5, not compliant / not started = 0, averaged over all checklist items." %}</div>
+        {% if days_left is not None %}<div class="fs-3 fw-bold mt-2 {% if days_left < 30 %}text-danger{% endif %}">{{ days_left }} days</div><div class="small text-muted">to assessment ({{ H.nabh_assessment_date|dmy }})</div>{% endif %}</div>
+    </div></div>
+    <div class="col-6 col-lg-2"><a class="kpi d-block text-reset text-decoration-none {% if overdue_n %}bad{% endif %}" href="#overdueList"><div class="label">Overdue items</div><div class="value">{{ overdue_n }}</div><div class="sub">checklist past due date</div></a></div>
+    <div class="col-6 col-lg-2"><a class="kpi d-block text-reset text-decoration-none {% if docs_due %}warn{% endif %}" href="{% url 'nabh:documents' %}?tab=due"><div class="label">Documents due</div><div class="value">{{ docs_due }}</div><div class="sub">review in {{ CFG.DOC_REVIEW_ALERT_DAYS }} days or overdue</div></a></div>
+    <div class="col-6 col-lg-2"><a class="kpi d-block text-reset text-decoration-none {% if capa_overdue %}bad{% endif %}" href="{% url 'nabh:capas' %}?tab=overdue"><div class="label">CAPA overdue</div><div class="value">{{ capa_overdue }}</div><div class="sub">corrective actions late</div></a></div>
+    <div class="col-6 col-lg-2"><a class="kpi d-block text-reset text-decoration-none" href="{% url 'nabh:incidents' %}"><div class="label">Open incidents</div><div class="value">{{ open_incidents }}</div><div class="sub">under investigation</div></a></div>
+  </div>
+  <div class="row g-3">
+    <div class="col-lg-8"><div class="card p-3" id="chapterBars">
+      <div class="d-flex justify-content-between flex-wrap gap-2 mb-2"><div class="card-title-sm">Readiness by chapter</div>
+        <div class="legend small"><span><i class="sw st-compliant"></i>Compliant</span><span><i class="sw st-partial"></i>Partial</span><span><i class="sw st-non_compliant"></i>Not compliant</span><span><i class="sw st-not_started"></i>Not started</span></div></div>
+      {% for c in chapters %}
+      <a href="{% url 'nabh:checklist' c.chapter.code %}" class="d-block text-reset text-decoration-none py-2 border-bottom">
+        <div class="d-flex justify-content-between small mb-1"><span><strong>{{ c.chapter.code }}</strong> {{ c.chapter.name }}</span><span class="fw-bold">{{ c.pct }}%</span></div>
+        <div class="stack" title="{{ c.counts.compliant }} compliant, {{ c.counts.partial }} partial, {{ c.counts.non_compliant }} not compliant, {{ c.counts.not_started }} not started">
+          <span class="st-compliant" style="width:{{ c.pcts.compliant|stringformat:'s' }}%"></span><span class="st-partial" style="width:{{ c.pcts.partial|stringformat:'s' }}%"></span><span class="st-non_compliant" style="width:{{ c.pcts.non_compliant|stringformat:'s' }}%"></span><span class="st-not_started" style="width:{{ c.pcts.not_started|stringformat:'s' }}%"></span></div>
+      </a>
+      {% endfor %}
+      <p class="hint mt-2 mb-0">Chapters follow the NABH hospital standards (5th edition) structure and are editable in Admin. Supports your NABH preparation; accreditation decisions are made by NABH.</p>
+    </div></div>
+    <div class="col-lg-4">
+      <div class="card p-3 mb-3" id="ownerWork"><div class="card-title-sm mb-2">Pending work by owner</div>
+        {% for o in owners %}<div class="d-flex justify-content-between small py-1 border-bottom"><span>{{ o.owner_person }}<br><span class="text-muted">{{ o.owner_department }}</span></span><span class="text-end"><strong>{{ o.n }}</strong> open{% if o.late %}<br><span class="text-danger">{{ o.late }} late</span>{% endif %}</span></div>{% endfor %}</div>
+      <div class="card p-3" id="overdueList"><div class="card-title-sm mb-2 text-danger">Overdue checklist items</div>
+        {% for r in overdue %}<a href="{% url 'nabh:checklist' r.chapter.code %}#req-{{ r.id }}" class="d-block small py-1 border-bottom text-reset text-decoration-none"><strong>{{ r.code }}</strong> {{ r.summary|truncatechars:70 }}<br><span class="text-danger">due {{ r.due_date|dmy }}</span> · {{ r.owner_person }}</a>{% empty %}<div class="empty">Nothing overdue.</div>{% endfor %}</div>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}AI WhatsApp assistant{% endblock %}
+{% block content %}
+<div class="container py-3">
+  <div class="page-head"><div><h1>AI WhatsApp assistant</h1><div class="question">Can patients get answers and book at 11 pm without calling the front desk?</div></div>
+    <div class="d-flex gap-2">{% if current_role == 'admin' %}<a class="btn btn-outline-brand" href="{% url 'assistant:knowledge' %}"><i class="bi bi-book"></i> Knowledge base</a>{% endif %}
+      <a href="#" class="btn btn-outline-secondary" data-locked="waba" data-title="WhatsApp Business API" data-text="Send reminders automatically and run this assistant on your real WhatsApp number."><i class="bi bi-lock"></i> Run on real number</a></div></div>
+  <div class="row g-4 align-items-start">
+    <div class="col-lg-5">
+      <div class="phone" id="waPhone">
+        <div class="wa-head"><i class="bi bi-arrow-left"></i><div class="avatar" style="width:36px;height:36px;font-size:.9rem;background:#128c7e"><i class="bi bi-hospital"></i></div>
+          <div class="flex-grow-1 lh-sm"><strong>{{ H.name|truncatechars:26 }}</strong><br><small class="opacity-75">online · Assistant</small></div>
+          <button class="btn btn-sm btn-outline-light" data-chat-reset title="New chat" aria-label="New chat"><i class="bi bi-arrow-repeat"></i></button></div>
+        <div class="wa-body" aria-live="polite">
+          <div class="wa-bubble in welcome">Hello! 👋 I'm the {{ H.name }} assistant. Ask me about doctors, OPD timings, health packages, insurance and visiting hours — or type <b>book</b> to book an appointment. I can't give medical advice.</div>
+          {% for m in msgs %}<div class="wa-bubble {% if m.role == 'bot' %}in{% endif %} {% if m.flag %}flag-{{ m.flag }}{% endif %}">{{ m.text }}{% if m.sources %}<div class="src">Source: {{ m.sources|join:" · " }}</div>{% endif %}</div>{% endfor %}
+        </div>
+        <div class="quick-replies" id="quickReplies">
+          <button class="btn btn-light btn-sm" data-say="Hi">Hi</button>
+          <button class="btn btn-light btn-sm" data-say="What are the OPD timings?">OPD timings</button>
+          <button class="btn btn-light btn-sm" data-say="When does the cardiologist sit?">Cardiologist days</button>
+          <button class="btn btn-light btn-sm" data-say="What is included in the full body check?">Full body check</button>
+          <button class="btn btn-light btn-sm" data-say="Book appointment" id="qrBook">Book</button>
+          <button class="btn btn-light btn-sm" data-say="My father has chest pain">Emergency test</button>
+          <button class="btn btn-light btn-sm" data-say="Which tablet should I take for fever?">Medicine question</button>
+          <button class="btn btn-light btn-sm" data-say="Talk to front desk">Front desk</button>
+        </div>
+        <form class="wa-foot"><label class="visually-hidden" for="waText">Message</label><input class="form-control" id="waText" name="text" autocomplete="off" placeholder="Type a message"><button class="btn btn-success rounded-circle" aria-label="Send"><i class="bi bi-send-fill"></i></button></form>
+      </div>
+    </div>
+    <div class="col-lg-7">
+      <div class="card p-3 mb-3" id="aiHow">
+        <div class="card-title-sm mb-2">How it works</div>
+        <ul class="small mb-0">
+          <li>Answers <strong>only from the hospital's own information</strong> (doctors, timings, packages, insurance, FAQs). Sources are shown under each answer.</li>
+          <li><strong>Books real appointments</strong> from the doctor's free slots – they appear on the Front desk OPD board.</li>
+          <li><strong>Hands over to staff</strong>: “talk to front desk” creates a CRM lead with the full chat.</li>
+        </ul>
+      </div>
+      <div class="card p-3 mb-3 border-danger" id="aiSafety">
+        <div class="card-title-sm mb-2 text-danger"><i class="bi bi-shield-check"></i> Safety rules (always on)</div>
+        <ul class="small mb-0"><li>No diagnosis, no medicine or dosage advice, no medical opinions.</li>
+          <li>Emergency words (chest pain, breathlessness, heavy bleeding, unconscious…) → immediate reply with the emergency number {{ H.emergency_number }} and “call 108”, plus a handover to staff.</li>
+          <li>Replies are shown as plain text – never executed.</li></ul>
+      </div>
+      <div class="his-note">Mode: {% if AI_MOCK %}<strong>Offline demo mode</strong> – answers come straight from the best matching hospital document. Add an Anthropic API key in .env and set AI_MOCK=False for natural answers written by Claude.{% else %}<strong>Claude</strong> writes answers using only the retrieved hospital text.{% endif %}</div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}<script>window.waChat = Chat($("#waPhone"), "whatsapp"); $("#waPhone .wa-body").scrollTop(1e6);</script>{% endblock %}

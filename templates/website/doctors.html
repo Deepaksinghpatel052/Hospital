@@ -1,0 +1,20 @@
+{% extends "website/site_base.html" %}
+{% block title %}Find a doctor{% endblock %}
+{% block meta_description %}Find a doctor at {{ H.name }} by department, day, language and gender. Book online.{% endblock %}
+{% block content %}
+<div class="container section">
+  <h1 class="fw-bold mb-3">Find a doctor</h1>
+  <form class="card p-3 mb-4" method="get" id="doctorFilters">
+    <div class="row g-2 align-items-end">
+      <div class="col-md-3"><label class="form-label small" for="fq">Name or speciality</label><input class="form-control" id="fq" name="q" value="{{ f.q }}"></div>
+      <div class="col-6 col-md-3"><label class="form-label small" for="fd">Department</label><select class="form-select" id="fd" name="department"><option value="">All</option>{% for d in departments %}<option value="{{ d.slug }}" {% if f.department == d.slug %}selected{% endif %}>{{ d.name }}</option>{% endfor %}</select></div>
+      <div class="col-6 col-md-2"><label class="form-label small" for="fday">OPD day</label><select class="form-select" id="fday" name="day"><option value="">Any</option>{% for d in days %}<option value="{{ forloop.counter0 }}" {% if f.day == forloop.counter0|stringformat:"d" %}selected{% endif %}>{{ d }}</option>{% endfor %}</select></div>
+      <div class="col-6 col-md-2"><label class="form-label small" for="fl">Language</label><select class="form-select" id="fl" name="language"><option value="">Any</option>{% for l in languages %}<option {% if f.language == l %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></div>
+      <div class="col-6 col-md-1"><label class="form-label small" for="fg">Gender</label><select class="form-select" id="fg" name="gender"><option value="">Any</option><option value="F" {% if f.gender == 'F' %}selected{% endif %}>Female</option><option value="M" {% if f.gender == 'M' %}selected{% endif %}>Male</option></select></div>
+      <div class="col-md-1"><button class="btn btn-brand w-100">Filter</button></div>
+    </div>
+  </form>
+  <p class="small text-muted">{{ doctors|length }} doctor{{ doctors|length|pluralize }} found</p>
+  <div class="row g-3">{% for d in doctors %}<div class="col-md-6 col-lg-4">{% include "website/_doctor_card.html" %}</div>{% empty %}<div class="empty"><i class="bi bi-search"></i>No doctor matches these filters. <a href="{% url 'website:doctors' %}">Clear filters</a></div>{% endfor %}</div>
+</div>
+{% endblock %}

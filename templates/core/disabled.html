@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}Module switched off{% endblock %}
+{% block content %}
+<div class="container py-5 text-center" style="max-width:640px">
+  <i class="bi bi-toggle-off display-4 text-muted"></i>
+  <h1 class="h3 fw-bold mt-3">This module is switched off</h1>
+  <p class="text-muted">An admin can turn it back on in Admin panel → Module switches.</p>
+  <a href="{% url 'core:hub' %}" class="btn btn-brand">Back to Demo Hub</a>
+</div>
+{% endblock %}

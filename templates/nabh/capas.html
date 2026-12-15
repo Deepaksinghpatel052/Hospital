@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}CAPA{% endblock %}
+{% block subnav %}{% include "nabh/_subnav.html" %}{% endblock %}
+{% block content %}
+<div class="container-fluid px-3" style="max-width:1400px">
+  <div class="page-head"><div><h1>Corrective &amp; preventive actions</h1><div class="question">Is every problem we found being fixed on time?</div></div></div>
+  <ul class="nav nav-pills mb-3">
+    <li class="nav-item"><a class="nav-link {% if tab == 'open' %}active{% endif %}" href="?tab=open">Open</a></li>
+    <li class="nav-item"><a class="nav-link {% if tab == 'overdue' %}active{% endif %}" href="?tab=overdue">Overdue <span class="badge text-bg-danger">{{ overdue_n }}</span></a></li>
+    <li class="nav-item"><a class="nav-link {% if tab == 'closed' %}active{% endif %}" href="?tab=closed">Closed</a></li>
+    <li class="nav-item"><a class="nav-link {% if tab == 'all' %}active{% endif %}" href="?tab=all">All</a></li>
+  </ul>
+  <div class="card" id="capaTable"><div class="table-responsive"><table class="table table-sm align-middle mb-0">
+    <thead class="table-light"><tr><th>CAPA</th><th>Linked to</th><th>Owner</th><th>Due</th><th>Status</th><th>Closure evidence</th></tr></thead>
+    <tbody>{% for c in capas %}<tr data-id="{{ c.id }}">
+      <td><div class="fw-semibold">{{ c.title }}</div><div class="small text-muted">{{ c.corrective_action }}</div></td>
+      <td class="small">{% if c.finding %}<a href="{% url 'nabh:audit' c.finding.audit_id %}">Audit: {{ c.finding.audit.title }}</a>{% elif c.incident %}<a href="{% url 'nabh:incident' c.incident_id %}">Incident #{{ c.incident_id }}</a>{% else %}-{% endif %}</td>
+      <td class="small">{{ c.owner }}</td>
+      <td class="small">{{ c.due_date|dmy }}{% if c.is_overdue %} <span class="chip text-bg-danger">Overdue</span>{% endif %}</td>
+      <td><select class="form-select form-select-sm capa-status" aria-label="Status">{% for k, v in c.STATUS %}<option value="{{ k }}" {% if k == c.status %}selected{% endif %}>{{ v }}</option>{% endfor %}</select></td>
+      <td class="small">{% if c.closure_evidence %}<a href="{{ c.closure_evidence.url }}" target="_blank"><i class="bi bi-paperclip"></i> Evidence</a>{% else %}<label class="btn btn-sm btn-outline-secondary mb-0"><i class="bi bi-upload"></i> Upload<input type="file" class="d-none capa-file"></label>{% endif %}</td>
+    </tr>{% empty %}<tr><td colspan="6"><div class="empty"><i class="bi bi-check2-all"></i>Nothing here.</div></td></tr>{% endfor %}</tbody>
+  </table></div></div>
+  <p class="hint mt-2">A CAPA can only be closed after closure evidence is uploaded.</p>
+</div>
+{% endblock %}
+{% block scripts %}<script>
+$(".capa-status").on("change", function () { const $s = $(this);
+  $.post("/nabh/capa/" + $s.closest("tr").data("id") + "/", { status: this.value }).done((r) => toast(r.message)).fail(function (x) { ajaxError(x); setTimeout(() => location.reload(), 1500); }); });
+$(".capa-file").on("change", function () { const fd = new FormData(); fd.append("file", this.files[0]);
+  $.ajax({ url: "/nabh/capa/" + $(this).closest("tr").data("id") + "/", type: "POST", data: fd, processData: false, contentType: false }).done(() => { toast("Evidence uploaded."); setTimeout(() => location.reload(), 600); }).fail(ajaxError); });
+</script>{% endblock %}

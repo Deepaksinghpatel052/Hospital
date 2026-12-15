@@ -1,0 +1,28 @@
+{% extends "website/site_base.html" %}
+{% block title %}{{ doctor.name }}, {{ doctor.department.name }}{% endblock %}
+{% block meta_description %}{{ doctor.name }} ({{ doctor.qualifications }}) – {{ doctor.department.name }} at {{ H.name }}. OPD: {{ doctor.opd_days_text }}. Book online.{% endblock %}
+{% block schema %}<script type="application/ld+json">{"@context":"https://schema.org","@type":"Physician","name":"{{ doctor.name|escapejs }}","medicalSpecialty":"{{ doctor.department.name|escapejs }}","worksFor":{"@type":"Hospital","name":"{{ H.name|escapejs }}"}}</script>{% endblock %}
+{% block content %}
+<div class="container section">
+  <nav aria-label="breadcrumb"><ol class="breadcrumb small"><li class="breadcrumb-item"><a href="{% url 'website:doctors' %}">Doctors</a></li><li class="breadcrumb-item active">{{ doctor.name }}</li></ol></nav>
+  <div class="row g-4">
+    <div class="col-lg-8">
+      <div class="d-flex gap-4 align-items-center mb-3">
+        <div class="avatar lg {% if doctor.gender == 'F' %}f{% endif %}" aria-hidden="true">{{ doctor.initials }}</div>
+        <div><h1 class="fw-bold mb-1">{{ doctor.name }}</h1><div class="text-brand fw-semibold">{{ doctor.designation }}, {{ doctor.department.name }}</div><div class="text-muted">{{ doctor.qualifications }} · {{ doctor.experience_years }} years</div></div>
+      </div>
+      <p>{{ doctor.bio }}</p>
+      <h2 class="h5 fw-bold mt-4">OPD timings</h2>
+      <table class="table table-sm w-auto"><tbody>{% for s in doctor.schedules.all %}<tr><td>{{ s.get_weekday_display }}</td><td>{{ s.start_time|time:"h:i A" }} – {{ s.end_time|time:"h:i A" }}</td></tr>{% endfor %}</tbody></table>
+      <p class="small"><i class="bi bi-translate"></i> Speaks {{ doctor.languages }} · Room {{ doctor.room }} · Consultation {{ doctor.consultation_fee|inr }}</p>
+    </div>
+    <div class="col-lg-4">
+      <div class="card p-4">
+        <div class="card-title-sm">Next available slot</div>
+        {% if next_date %}<div class="fs-4 fw-bold my-2">{{ next_date|date:"D, d-m-Y" }}<br>{{ next_time|time:"h:i A" }}</div>{% else %}<p class="my-2">No free slot in the next 2 weeks.</p>{% endif %}
+        <a class="btn btn-brand btn-lg w-100" href="{% url 'website:book' %}?doctor={{ doctor.slug }}">Book with this doctor</a>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

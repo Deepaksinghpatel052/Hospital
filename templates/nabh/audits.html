@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Internal audits{% endblock %}
+{% block subnav %}{% include "nabh/_subnav.html" %}{% endblock %}
+{% block content %}
+<div class="container py-2">
+  <div class="page-head"><div><h1>Internal audits</h1><div class="question">What did we check, and what did we find?</div></div>
+    <button class="btn btn-brand" data-bs-toggle="modal" data-bs-target="#auditModal"><i class="bi bi-plus-lg"></i> Schedule audit</button></div>
+  <div class="card" id="auditTable"><div class="table-responsive"><table class="table table-sm table-hover mb-0">
+    <thead class="table-light"><tr><th>Date</th><th>Audit</th><th>Area</th><th>Auditor</th><th>Status</th><th class="text-end">Findings</th></tr></thead>
+    <tbody>{% for a in audits %}<tr><td>{{ a.scheduled_date|dmy }}</td><td><a href="{% url 'nabh:audit' a.id %}">{{ a.title }}</a></td><td>{{ a.area }}</td><td>{{ a.auditor }}</td><td><span class="chip text-bg-{{ a.status|status_class }}">{{ a.get_status_display }}</span></td><td class="text-end">{{ a.nf }}</td></tr>{% empty %}<tr><td colspan="6"><div class="empty">No audits.</div></td></tr>{% endfor %}</tbody>
+  </table></div></div>
+</div>
+<div class="modal fade" id="auditModal" tabindex="-1"><div class="modal-dialog modal-dialog-centered"><div class="modal-content">
+  <form method="post">{% csrf_token %}
+  <div class="modal-header"><h5 class="modal-title">Schedule an internal audit</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+  <div class="modal-body">{% for f in form %}<div class="mb-2"><label class="form-label small" for="{{ f.id_for_label }}">{{ f.label }}</label>{{ f }}</div>{% endfor %}</div>
+  <div class="modal-footer"><button class="btn btn-brand">Save</button></div></form>
+</div></div></div>
+{% endblock %}

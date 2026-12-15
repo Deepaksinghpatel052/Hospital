@@ -1,0 +1,24 @@
+<html><head><meta charset="utf-8"><style>
+@page { size: A4; margin: 1.5cm; }
+body { font-family: Helvetica; font-size: 10.5pt; color: #0f172a; }
+h1 { font-size: 17pt; margin: 0; color: {{ H.primary_color }}; } h2 { font-size: 12pt; margin: 14pt 0 4pt; }
+table { width: 100%; border-collapse: collapse; } td, th { border: 1px solid #cbd5e1; padding: 5pt; text-align: left; }
+th { background: #f1f5f9; } .big { font-size: 15pt; font-weight: bold; } .muted { color: #64748b; font-size: 9pt; }
+</style></head><body>
+<h1>{{ H.name }} – Daily summary</h1>
+<div class="muted">{% if start == end %}{{ start|date:"d-m-Y" }}{% else %}{{ start|date:"d-m-Y" }} to {{ end|date:"d-m-Y" }}{% endif %} · generated {{ now|date:"d-m-Y H:i" }} IST · Sample hospital – demo data</div>
+<h2>Key numbers</h2>
+<table>
+<tr><th>OPD visits</th><td class="big">{{ k.opd_total }}</td><td>{{ k.opd_new }} new / {{ k.opd_followup }} follow-up</td></tr>
+<tr><th>IPD admissions / discharges</th><td class="big">{{ k.admissions }} / {{ k.discharges }}</td><td>Average stay {{ k.alos }} days</td></tr>
+<tr><th>Bed occupancy</th><td class="big">{{ k.occupancy_pct }}%</td><td>Right now {{ k.occupancy_now }}%</td></tr>
+<tr><th>Collections</th><td class="big">Rs {{ k.collections_total|num }}</td><td>Cash Rs {{ k.collections.cash|num }} · Insurance/TPA Rs {{ k.collections.insurance|num }} · Scheme Rs {{ k.collections.scheme|num }}</td></tr>
+<tr><th>TPA outstanding</th><td class="big">Rs {{ k.tpa_outstanding|num }}</td><td>{{ k.tpa_count }} claims, {{ k.tpa_aged }} overdue</td></tr>
+<tr><th>No-shows</th><td class="big">{{ k.no_show_pct }}%</td><td>{{ k.no_shows }} patients missed</td></tr>
+<tr><th>Online bookings</th><td class="big">{{ k.online_pct }}%</td><td>{{ k.online }} online / {{ k.walkin }} walk-in or phone</td></tr>
+<tr><th>Enquiries</th><td class="big">{{ k.enquiries }}</td><td>{{ k.conversion_pct }}% converted</td></tr>
+</table>
+<h2>Needs attention</h2>
+<table>{% for e in exceptions %}<tr><td>{{ e.text|cut:"₹"|default:"" }}</td></tr>{% empty %}<tr><td>All clear.</td></tr>{% endfor %}</table>
+<p class="muted">How each number is calculated is shown in the dashboard tooltips.</p>
+</body></html>

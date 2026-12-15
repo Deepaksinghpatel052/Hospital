@@ -1,0 +1,15 @@
+<div class="card h-100 p-3">
+  <div class="d-flex gap-3">
+    <div class="avatar {% if d.gender == 'F' %}f{% endif %}" aria-hidden="true">{{ d.initials }}</div>
+    <div class="flex-grow-1">
+      <a href="{% url 'website:doctor' d.slug %}" class="fw-bold text-reset text-decoration-none">{{ d.name }}</a>
+      <div class="small text-brand">{{ d.department.name }}</div>
+      <div class="small text-muted">{{ d.qualifications }}</div>
+      <div class="small mt-1"><i class="bi bi-calendar3"></i> {{ d.opd_days_text }} · <i class="bi bi-translate"></i> {{ d.languages }}</div>
+    </div>
+  </div>
+  <div class="d-flex gap-2 mt-3">
+    <a href="{% url 'website:book' %}?doctor={{ d.slug }}" class="btn btn-brand btn-sm flex-grow-1">Book with this doctor</a>
+    <a href="{% url 'website:doctor' d.slug %}" class="btn btn-outline-brand btn-sm">Profile</a>
+  </div>
+</div>

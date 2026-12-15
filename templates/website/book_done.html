@@ -1,0 +1,33 @@
+{% extends "website/site_base.html" %}
+{% block title %}Appointment confirmed{% endblock %}
+{% block content %}
+<div class="container section" style="max-width:900px">
+  <div class="row g-4">
+    <div class="col-md-7">
+      <div class="card p-4" id="bookingConfirmed">
+        <div class="d-flex align-items-center gap-2 text-success mb-2"><i class="bi bi-check-circle-fill fs-2"></i><h1 class="h3 fw-bold mb-0">Appointment confirmed</h1></div>
+        <dl class="row mb-0 mt-2">
+          <dt class="col-5">Appointment ID</dt><dd class="col-7 fw-bold fs-5">{{ a.appt_id }}</dd>
+          <dt class="col-5">Doctor</dt><dd class="col-7">{{ a.doctor.name }}<br><small class="text-muted">{{ a.department.name }} · {{ a.doctor.room }}</small></dd>
+          <dt class="col-5">Date &amp; time</dt><dd class="col-7">{{ a.date|dmy }} at {{ a.time|time:"h:i A" }}</dd>
+          <dt class="col-5">Token time</dt><dd class="col-7">Please reach by {{ token_time|time:"h:i A" }} to collect your token</dd>
+          <dt class="col-5">Patient</dt><dd class="col-7">{{ a.patient.name }} · UHID {{ a.patient.uhid }}</dd>
+        </dl>
+        <div class="d-flex flex-wrap gap-2 mt-3">
+          <a class="btn btn-outline-brand" href="{% url 'website:book_ics' a.appt_id %}"><i class="bi bi-calendar-plus"></i> Add to calendar</a>
+          <a class="btn btn-light" href="{% url 'website:home' %}">Back to home</a>
+        </div>
+        <p class="hint mt-3 mb-0"><i class="bi bi-lightning-charge"></i> This booking is already on the Front desk OPD board. Switch role to “Front desk” to see it.</p>
+      </div>
+    </div>
+    <div class="col-md-5">
+      <div class="card p-3" id="waConfirmation">
+        <div class="card-title-sm mb-2"><i class="bi bi-whatsapp text-success"></i> WhatsApp confirmation preview {% explain "Patients get a clear confirmation on WhatsApp, so fewer calls come to the front desk." %}</div>
+        <div class="wa-preview"><div class="wa-bubble in">{{ wa_msg }}</div></div>
+        <a class="btn btn-success w-100 mt-2" href="{{ wa }}" target="_blank" rel="noopener"><i class="bi bi-whatsapp"></i> Open in WhatsApp</a>
+        <p class="hint mt-2 mb-0">Demo: opens WhatsApp with the message ready. Auto-send needs the WhatsApp Business API (full version).</p>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+{% block title %}Today's OPD{% endblock %}
+{% block subnav %}{% include "opd/_subnav.html" %}{% endblock %}
+{% block content %}
+<div class="container-fluid px-3">
+  <div class="page-head">
+    <div><h1>Today's OPD · {{ today|dmy }}</h1><div class="question">Who is waiting, and who is next?</div></div>
+    <div class="d-flex gap-2">
+      <button class="btn btn-brand" data-bs-toggle="modal" data-bs-target="#registerModal" id="quickRegisterBtn"><i class="bi bi-person-plus"></i> Walk-in / quick registration</button>
+    </div>
+  </div>
+  <div class="row g-2 mb-3" id="opdCounts">
+    <div class="col-6 col-md-2"><div class="kpi"><div class="label">Total today</div><div class="value">{{ total }}</div><div class="sub">{{ walkins }} walk-ins</div></div></div>
+    <div class="col-6 col-md-2"><div class="kpi"><div class="label">Booked</div><div class="value text-info">{{ counts.booked }}</div><div class="sub">not arrived yet</div></div></div>
+    <div class="col-6 col-md-2"><div class="kpi warn"><div class="label">Waiting</div><div class="value">{{ waiting }}</div><div class="sub">arrived, token issued</div></div></div>
+    <div class="col-6 col-md-2"><div class="kpi"><div class="label">In consultation</div><div class="value" style="color:#6d28d9">{{ counts.in_consultation }}</div></div></div>
+    <div class="col-6 col-md-2"><div class="kpi good"><div class="label">Completed</div><div class="value">{{ counts.completed }}</div></div></div>
+    <div class="col-6 col-md-2"><div class="kpi bad"><div class="label">No-show</div><div class="value">{{ counts.no_show }}</div></div></div>
+  </div>
+  <div class="d-flex flex-wrap justify-content-between align-items-center mb-2 gap-2">
+    <div class="legend small"><span><i class="sw" style="background:var(--info)"></i>Booked</span><span><i class="sw" style="background:var(--warn)"></i>Arrived</span><span><i class="sw" style="background:#6d28d9"></i>In consultation</span><span><i class="sw" style="background:var(--ok)"></i>Completed</span><span><i class="sw" style="background:var(--bad)"></i>No-show</span></div>
+    <div class="d-flex gap-2"><input class="form-control form-control-sm" style="max-width:240px" id="opdSearch" placeholder="Search patient / mobile / ID" aria-label="Search"><div class="his-note d-none d-lg-block">Registration here is lightweight; billing and clinical records stay in your HIS.</div></div>
+  </div>
+  <div class="d-flex gap-3 overflow-auto pb-3" id="opdBoard">
+    {% for doctor, appts in by_doctor.items %}
+    <div class="doc-col card p-2 flex-none" style="width:300px;flex:none">
+      <div class="d-flex justify-content-between align-items-start px-1 pb-2 border-bottom mb-2">
+        <div><div class="fw-bold">{{ doctor.name }}</div><div class="small text-muted">{{ doctor.department.name }} · {{ doctor.room }}</div></div>
+        <span class="badge text-bg-light">{{ appts|length }}</span>
+      </div>
+      {% for a in appts %}
+      <div class="appt s-{{ a.status }}" data-id="{{ a.id }}" data-search="{{ a.patient.name|lower }} {{ a.patient.mobile }} {{ a.appt_id|lower }}">
+        <div class="d-flex justify-content-between">
+          <div><span class="fw-semibold">{% if a.time %}{{ a.time|time:"h:i A" }}{% else %}Walk-in{% endif %}</span> {% if a.token_no %}<span class="token" title="Token">{{ a.token_no }}</span>{% endif %}</div>
+          <span class="chip text-bg-{{ a.status|status_class }} status-label">{{ a.get_status_display }}</span>
+        </div>
+        <div class="small mt-1">{{ a.patient.name }} · {{ a.patient.mobile }} <span class="text-muted">· {{ a.get_source_display }}{% if a.visit_type == 'followup' %} · F/U{% endif %}</span></div>
+        <div class="d-flex flex-wrap gap-1 mt-2 actions">
+          {% if a.status == 'booked' %}
+            <button class="btn btn-sm btn-warning" data-status="arrived">Arrived + token</button>
+            <button class="btn btn-sm btn-outline-danger" data-status="no_show">No-show</button>
+            <button class="btn btn-sm btn-outline-secondary" data-resched>Reschedule / cancel</button>
+          {% elif a.status == 'arrived' %}
+            <button class="btn btn-sm btn-primary" data-status="in_consultation">Send in</button>
+          {% elif a.status == 'in_consultation' %}
+            <button class="btn btn-sm btn-success" data-status="completed">Done</button>
+          {% endif %}
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    {% empty %}<div class="empty w-100"><i class="bi bi-calendar-x"></i>No appointments today yet.</div>{% endfor %}
+  </div>
+</div>
+
+<div class="modal fade" id="registerModal" tabindex="-1"><div class="modal-dialog modal-dialog-centered"><div class="modal-content">
+  <form class="ajax-form" action="{% url 'hospital:opd_register' %}" data-reload="1">{% csrf_token %}
+  <div class="modal-header"><h5 class="modal-title">Quick registration &amp; token</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+  <div class="modal-body">
+    <p class="hint">Duplicate check by mobile: if the patient exists, we reuse their UHID.</p>
+    <div class="row g-2">
+      <div class="col-12"><label class="form-label" for="rn">Patient name</label><input class="form-control" id="rn" name="name" required></div>
+      <div class="col-6"><label class="form-label" for="rm">Mobile</label><input class="form-control" id="rm" name="mobile" pattern="[6-9][0-9]{9}" required></div>
+      <div class="col-3"><label class="form-label" for="ra">Age</label><input class="form-control" id="ra" name="age" type="number" min="0" max="120" required></div>
+      <div class="col-3"><label class="form-label" for="rg">Gender</label><select class="form-select" id="rg" name="gender"><option value="M">M</option><option value="F">F</option><option value="O">Other</option></select></div>
+      <div class="col-12"><label class="form-label" for="rd">Doctor</label><select class="form-select" id="rd" name="doctor" required>{% for d in form.fields.doctor.queryset %}<option value="{{ d.id }}">{{ d.name }} – {{ d.department.name }}</option>{% endfor %}</select></div>
+    </div>
+  </div>
+  <div class="modal-footer"><button class="btn btn-brand">Register &amp; issue token</button></div></form>
+</div></div></div>
+
+<div class="modal fade" id="reschedModal" tabindex="-1"><div class="modal-dialog modal-dialog-centered"><div class="modal-content">
+  <form class="ajax-form" id="reschedForm" data-reload="1">{% csrf_token %}
+  <div class="modal-header"><h5 class="modal-title">Reschedule or cancel</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+  <div class="modal-body">
+    <input type="hidden" name="action" value="reschedule">
+    <label class="form-label" for="rsDate">New date</label><input class="form-control mb-2" type="date" id="rsDate" name="date">
+    <label class="form-label" for="rsSlot">Free time</label><select class="form-select" id="rsSlot" name="slot"><option value="">Pick a date first</option></select>
+    <p class="hint mt-2 mb-0">The patient gets a WhatsApp message preview.</p>
+  </div>
+  <div class="modal-footer d-flex justify-content-between"><button type="button" class="btn btn-outline-danger" id="cancelAppt">Cancel appointment</button><button class="btn btn-brand">Move appointment</button></div></form>
+</div></div></div>
+{% endblock %}
+{% block scripts %}<script>
+$("#opdBoard").on("click", "[data-status]", function () {
+  const $c = $(this).closest(".appt"), st = $(this).data("status");
+  $.post("/opd/" + $c.data("id") + "/status/", { status: st }).done(function (r) {
+    toast("Status: " + r.label + (r.token && st === "arrived" ? " · Token " + r.token : ""));
+    if (r.wa && st === "no_show") toast("Rebooking message ready in the No-shows list.");
+    setTimeout(() => location.reload(), 500);
+  }).fail(ajaxError);
+});
+let reschedDoctor = null;
+$("#opdBoard").on("click", "[data-resched]", function () {
+  const id = $(this).closest(".appt").data("id");
+  $("#reschedForm").attr("action", "/opd/" + id + "/reschedule/");
+  $.getJSON("/opd/" + id + "/reschedule/").done((r) => { reschedDoctor = r.appt.doctor; bootstrap.Modal.getOrCreateInstance($("#reschedModal")[0]).show(); });
+});
+$("#rsDate").on("change", function () {
+  $.getJSON("{% url 'website:api_slots' %}", { doctor: reschedDoctor, date: this.value }).done(function (r) {
+    $("#rsSlot").html(r.slots.length ? r.slots.map((s) => `<option value="${s.value}">${s.label}</option>`).join("") : '<option value="">No free slots</option>');
+  });
+});
+$("#cancelAppt").on("click", function () {
+  if (!confirm("Cancel this appointment?")) return;
+  $.post($("#reschedForm").attr("action"), { action: "cancel" }).done(function (r) {
+    bootstrap.Modal.getInstance($("#reschedModal")[0]).hide(); showWA("Message to patient (preview)", r.preview, r.wa);
+    $("#waModal").one("hidden.bs.modal", () => location.reload());
+  }).fail(ajaxError);
+});
+$("#reschedForm").on("ajax:done", () => bootstrap.Modal.getInstance($("#reschedModal")[0]).hide());
+$("#opdSearch").on("input", function () { const q = this.value.toLowerCase(); $(".appt").each(function () { $(this).toggle(!q || $(this).data("search").toString().includes(q)); }); });
+</script>{% endblock %}

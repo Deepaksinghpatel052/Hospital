@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}My queue today{% endblock %}
+{% block subnav %}{% include "opd/_subnav.html" %}{% endblock %}
+{% block content %}
+<div class="container py-2">
+  <div class="page-head">
+    <div><h1>{% if is_doctor_user %}My queue today{% else %}Doctor queue{% endif %} · {{ doctor.name }}</h1><div class="question">Who is next, and who needs a follow-up?</div></div>
+    {% if not is_doctor_user %}<form method="get"><label class="visually-hidden" for="docSel">Doctor</label><select class="form-select" id="docSel" name="doctor" onchange="this.form.submit()">{% for d in doctors %}<option value="{{ d.id }}" {% if d.id == doctor.id %}selected{% endif %}>{{ d.name }}</option>{% endfor %}</select></form>{% endif %}
+  </div>
+  <div class="his-note mb-3"><i class="bi bi-info-circle"></i> Clinical records (diagnosis, prescriptions) stay in your HIS/EMR. Here the doctor only manages the queue, a short visit note and the follow-up date.</div>
+  <div class="row g-3">
+    <div class="col-lg-7">
+      <div class="card p-3 mb-3" id="currentPatient">
+        <div class="d-flex justify-content-between align-items-center"><div class="card-title-sm">In consultation</div>
+          <button class="btn btn-brand" id="callNext" {% if current %}disabled{% endif %}><i class="bi bi-megaphone"></i> Call next patient</button></div>
+        {% if current %}
+        <div class="d-flex align-items-center gap-3 my-3"><span class="token fs-3 px-3">{{ current.token_no }}</span><div><div class="fs-5 fw-bold">{{ current.patient.name }}</div><div class="small text-muted">{{ current.patient.age }} y · {{ current.patient.get_gender_display }} · UHID {{ current.patient.uhid }} · {{ current.get_visit_type_display }}</div></div></div>
+        <form id="completeForm">
+          <label class="form-label" for="note">Short visit note (optional)</label><textarea class="form-control mb-2" id="note" name="note" rows="2" placeholder="e.g. Review with lipid report"></textarea>
+          <label class="form-label" for="fu">Follow-up date {% explain "Setting a follow-up date creates an automatic reminder, so patients come back on time." %}</label>
+          <div class="d-flex flex-wrap gap-2 mb-2">
+            <button type="button" class="btn btn-sm btn-outline-brand" data-fu="7">1 week</button><button type="button" class="btn btn-sm btn-outline-brand" data-fu="14">2 weeks</button><button type="button" class="btn btn-sm btn-outline-brand" data-fu="30">1 month</button>
+            <input class="form-control form-control-sm w-auto" type="date" id="fu" name="follow_up_date"></div>
+          <button class="btn btn-success btn-lg w-100" id="markDone"><i class="bi bi-check2-circle"></i> Mark consultation done</button>
+        </form>
+        {% else %}<div class="empty"><i class="bi bi-person-check"></i>No one in consultation. {% if waiting %}Press “Call next patient”.{% else %}Nobody is waiting right now.{% endif %}</div>{% endif %}
+      </div>
+    </div>
+    <div class="col-lg-5">
+      <div class="card p-3" id="waitingList">
+        <div class="d-flex justify-content-between"><div class="card-title-sm">Waiting ({{ waiting|length }})</div><div class="small text-muted">Done today: {{ done }}</div></div>
+        <ul class="list-group list-group-flush mt-2">
+          {% for a in waiting %}<li class="list-group-item d-flex gap-2 align-items-center px-0"><span class="token">{{ a.token_no }}</span> {{ a.patient.name }} <span class="ms-auto small text-muted">{% if a.time %}{{ a.time|time:"h:i A" }}{% else %}Walk-in{% endif %}</span></li>
+          {% empty %}<li class="list-group-item px-0 text-muted small">Nobody waiting.</li>{% endfor %}
+        </ul>
+        <div class="card-title-sm mt-3">Booked, not arrived</div>
+        <ul class="list-group list-group-flush small">{% for a in appts %}{% if a.status == 'booked' %}<li class="list-group-item px-0 d-flex"><span>{{ a.patient.name }}</span><span class="ms-auto text-muted">{{ a.time|time:"h:i A" }}</span></li>{% endif %}{% endfor %}</ul>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}<script>
+$("#callNext").on("click", function () { $.post("/opd/doctor/{{ doctor.id }}/next/").done((r) => { toast(r.message); setTimeout(() => location.reload(), 500); }).fail(ajaxError); });
+$("[data-fu]").on("click", function () { const d = new Date(); d.setDate(d.getDate() + +$(this).data("fu")); $("#fu").val(d.toISOString().slice(0, 10)); });
+$("#completeForm").on("submit", function (e) { e.preventDefault();
+  $.post("/opd/doctor/complete/{{ current.id|default:0 }}/", $(this).serialize()).done((r) => { toast(r.message); setTimeout(() => location.reload(), 900); }).fail(ajaxError); });
+</script>{% endblock %}

@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}{{ d.doc_no }}{% endblock %}
+{% block subnav %}{% include "nabh/_subnav.html" %}{% endblock %}
+{% block content %}
+<div class="container py-2" style="max-width:1000px">
+  <div class="page-head"><div><a href="{% url 'nabh:documents' %}" class="small">← Documents</a><h1>{{ d.title }}</h1><div class="question">{{ d.doc_no }} · {{ d.get_doc_type_display }} · {{ d.department }}</div></div>
+    {% if d.is_current %}<span class="chip text-bg-success fs-6">Currently valid · v{{ d.version }}</span>{% endif %}</div>
+  <div class="row g-3">
+    <div class="col-md-6"><div class="card p-3">
+      <dl class="row small mb-0"><dt class="col-5">Owner</dt><dd class="col-7">{{ d.owner }}</dd><dt class="col-5">Approval</dt><dd class="col-7"><span class="chip text-bg-{{ d.approval_status|status_class }}">{{ d.get_approval_status_display }}</span></dd>
+        <dt class="col-5">Effective date</dt><dd class="col-7">{{ d.effective_date|dmy }}</dd><dt class="col-5">Next review</dt><dd class="col-7">{{ d.next_review_date|dmy }} {% if d.review_state == 'overdue' %}<span class="chip text-bg-danger">Overdue</span>{% elif d.review_state == 'due_soon' %}<span class="chip text-bg-warning">Due soon</span>{% endif %}</dd>
+        <dt class="col-5">File</dt><dd class="col-7">{% if d.file %}<a href="{{ d.file.url }}" target="_blank">Download</a>{% else %}<span class="text-muted">Not uploaded (demo)</span>{% endif %}</dd></dl>
+    </div>
+    <div class="card p-3 mt-3"><div class="card-title-sm mb-2">Issue a new version</div>
+      <form method="post" enctype="multipart/form-data">{% csrf_token %}
+        <div class="row g-2"><div class="col-4"><label class="form-label small" for="nv">Version</label><input class="form-control" id="nv" name="version" placeholder="e.g. {{ d.version }}1" required></div>
+        <div class="col-8"><label class="form-label small" for="nn">What changed</label><input class="form-control" id="nn" name="change_note" required></div>
+        <div class="col-12"><label class="form-label small" for="nf">File (optional)</label><input class="form-control" type="file" id="nf" name="file"></div></div>
+        <button class="btn btn-brand mt-2">Approve &amp; issue</button><span class="hint ms-2">Next review is set one year ahead.</span>
+      </form></div></div>
+    <div class="col-md-6"><div class="card p-3"><div class="card-title-sm mb-2">Version history</div>
+      <ul class="list-group list-group-flush">{% for v in d.versions.all %}<li class="list-group-item px-0 small"><strong>v{{ v.version }}</strong> · {{ v.date|dmy }}<div class="text-muted">{{ v.change_note }}</div></li>{% endfor %}</ul></div></div>
+  </div>
+</div>
+{% endblock %}

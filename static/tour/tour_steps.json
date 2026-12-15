@@ -1,0 +1,74 @@
+{
+  "_format": "Each step: url (page to open), role (patient/frontdesk/doctor/management/quality/marketing/admin, or null = keep current), selector (element to highlight), title, text, optional action ('click:<selector>', 'say:<message>' for the WhatsApp simulator, 'sayweb:<message>' for the website widget, 'explain-on'), optional match (path prefix that counts as the right page after a redirect).",
+  "tours": {
+    "main": {
+      "title": "Full tour",
+      "steps": [
+        {"url": "/demo/", "role": null, "selector": "#hubBanner", "title": "One suite on top of your HIS", "text": "Your HIS keeps billing and clinical records. We add what it doesn't do well: the patient-facing website and WhatsApp, OPD flow, live beds, an owner's dashboard and NABH readiness."},
+        {"url": "/", "role": "patient", "selector": "#heroActions", "title": "The hospital website", "text": "The emergency number is always visible at the top, and 'Book an appointment' is one tap away on every page – built for patients on mobile phones."},
+        {"url": "/book/", "role": "patient", "selector": "#bookingCard", "title": "Booking in three clicks", "text": "Department, doctor, time. Only real free slots from the doctor's schedule are shown, so there is never a double booking."},
+        {"url": "/book/demo-confirmation/", "match": "/book/done/", "role": "patient", "selector": "#waConfirmation", "title": "WhatsApp confirmation", "text": "The patient gets a confirmation with appointment ID and time on WhatsApp, plus an 'Add to calendar' file. Fewer 'is my appointment confirmed?' calls."},
+        {"url": "/opd/", "role": "frontdesk", "selector": "#opdBoard", "title": "Front desk sees it instantly", "text": "Every booking – website, WhatsApp, phone or walk-in – lands on one OPD board. One click marks a patient arrived and issues a token."},
+        {"url": "/opd/", "role": "frontdesk", "selector": "#tokenScreenLink", "title": "Token screen for the waiting area", "text": "Open this on the waiting-area TV. It shows 'Now serving' per doctor and refreshes on its own – calmer waiting room, fewer questions at the desk."},
+        {"url": "/opd/doctor/", "role": "doctor", "selector": "#currentPatient", "title": "Doctor's queue", "text": "The doctor calls the next patient, marks the consultation done and sets a follow-up date. That date automatically creates a reminder for the patient."},
+        {"url": "/assistant/", "role": "patient", "selector": "#waPhone", "action": "say:Book appointment", "title": "AI assistant on WhatsApp", "text": "Patients ask questions and book at any hour. The assistant answers only from the hospital's own information and books into the same OPD board."},
+        {"url": "/assistant/", "role": "patient", "selector": "#waPhone", "action": "say:My father has chest pain", "title": "Safety first", "text": "Any emergency words get an immediate reply with the emergency number and 'call 108', and staff are alerted. The assistant never gives diagnosis or medicine advice."},
+        {"url": "/crm/", "role": "marketing", "selector": "#kanban", "title": "Every enquiry becomes a lead", "text": "Website forms, call-backs, WhatsApp handovers, camps and doctor referrals all land here with a follow-up date. Drag a card as the patient moves forward."},
+        {"url": "/beds/", "role": "frontdesk", "selector": "#bedBoard", "title": "Live bed board", "text": "Every bed by ward with its status. Click a bed to admit, transfer, mark for cleaning or discharge. In a live setup this can sync from your HIS."},
+        {"url": "/mis/", "role": "management", "selector": "#kpiTiles", "title": "The owner's one screen", "text": "Today's OPD, occupancy, collections by payer, TPA outstanding, no-shows and enquiries – on the owner's phone, without waiting for month-end reports."},
+        {"url": "/mis/import/", "role": "management", "selector": "#importCard", "title": "Import from your HIS / Excel", "text": "Start with the reports your HIS already exports. Map the columns once, preview with validation, import – the dashboard updates immediately."},
+        {"url": "/mis/", "role": "management", "selector": "#exceptionsPanel", "title": "What needs attention", "text": "Wards above 90%, doctors with high no-shows, TPA claims stuck too long, NABH items overdue. The dashboard tells the owner what to act on."},
+        {"url": "/nabh/", "role": "quality", "selector": "#chapterBars", "title": "NABH readiness by chapter", "text": "Readiness for every chapter, owner-wise pending work and a countdown to the assessment. One click gives a mock assessment report."},
+        {"url": "/nabh/documents/?tab=due", "role": "quality", "selector": "#docTable", "title": "Document control", "text": "Every policy, SOP and form with version, owner and next review date. Owners are alerted before a document expires."},
+        {"url": "/nabh/capa/", "role": "quality", "selector": "#capaTable", "title": "Audit finding → CAPA", "text": "Each audit finding or incident gets a corrective action with an owner and due date. It can only be closed with evidence."},
+        {"url": "/nabh/indicators/", "role": "quality", "selector": "#indicatorCharts", "title": "Quality indicators", "text": "Monthly trends against targets: hand hygiene, falls, medication errors, re-admissions, patient feedback. Exactly what assessors ask to see."},
+        {"url": "/crm/automations/", "role": "marketing", "selector": "#automationList", "title": "Automations", "text": "Reminders the evening before, 'doctor running late' messages, no-show rebooking, follow-ups and post-discharge check-ins – fewer no-shows and fewer calls to the desk."},
+        {"url": "/demo/", "role": null, "selector": "#hubLocked", "title": "How the suite grows", "text": "Start with these modules on top of your HIS. Later add live HIS integration, ABHA, online payments, teleconsultation and more. Tap any card to register interest."}
+      ]
+    },
+    "website": {
+      "title": "Website & booking",
+      "steps": [
+        {"url": "/", "role": "patient", "selector": ".emergency-strip", "title": "Emergency always visible", "text": "The emergency and ambulance numbers stay at the top of every page."},
+        {"url": "/", "role": "patient", "selector": "#heroActions", "title": "Book, call or WhatsApp", "text": "Three clear actions for patients on a phone."},
+        {"url": "/", "role": "patient", "selector": "#callbackForm", "title": "Call-back requests", "text": "Every request becomes a lead in the Patient CRM with a follow-up date, so nobody is forgotten."},
+        {"url": "/doctors/", "role": "patient", "selector": "#doctorFilters", "title": "Find a doctor", "text": "Filter by department, OPD day, language and gender. Every profile shows the next available slot."},
+        {"url": "/book/", "role": "patient", "selector": "#bookingCard", "title": "Online booking", "text": "Department, doctor, day, time, details. Only real free slots are shown."},
+        {"url": "/book/demo-confirmation/", "match": "/book/done/", "role": "patient", "selector": "#waConfirmation", "title": "Confirmation on WhatsApp", "text": "Appointment ID, time and a WhatsApp message – plus 'Add to calendar'."},
+        {"url": "/", "role": "patient", "selector": "#chatFab", "title": "Assistant on every page", "text": "The same AI assistant as on WhatsApp answers questions and books appointments from the website."}
+      ]
+    },
+    "mis": {
+      "title": "Management MIS",
+      "steps": [
+        {"url": "/mis/", "role": "management", "selector": "#misFilters", "title": "Any period, any department", "text": "Today, yesterday, this week, this month or a custom range – filtered by department."},
+        {"url": "/mis/", "role": "management", "selector": "#kpiTiles", "title": "The numbers that matter", "text": "OPD, occupancy, collections, TPA outstanding, no-shows, online bookings, enquiries. Tap the 'i' on any tile to see how it is calculated."},
+        {"url": "/mis/", "role": "management", "selector": "#opdTrend", "title": "Trends", "text": "OPD by day, department revenue, doctor-wise OPD and occupancy by ward."},
+        {"url": "/mis/", "role": "management", "selector": "#exceptionsPanel", "title": "Exceptions", "text": "What needs action today, in plain words."},
+        {"url": "/mis/", "role": "management", "selector": "#morningSummary", "title": "Morning summary", "text": "Every morning the owner gets yesterday's summary on WhatsApp, and a PDF report is one click away."},
+        {"url": "/mis/import/", "role": "management", "selector": "#importCard", "title": "Works with your HIS today", "text": "Upload the HIS export, map columns once, preview and import."}
+      ]
+    },
+    "nabh": {
+      "title": "NABH tracker",
+      "steps": [
+        {"url": "/nabh/", "role": "quality", "selector": "#overallReadiness", "title": "Are we ready?", "text": "Overall readiness and the countdown to the assessment date."},
+        {"url": "/nabh/", "role": "quality", "selector": "#chapterBars", "title": "Chapter by chapter", "text": "AAC to IMS – what is compliant, partial or not started."},
+        {"url": "/nabh/chapter/HIC/", "role": "quality", "selector": "#checklistTable", "title": "Checklists with evidence", "text": "Owner, status, due date and evidence uploads for every item. Load your licensed standards from Excel."},
+        {"url": "/nabh/documents/?tab=due", "role": "quality", "selector": "#docTable", "title": "Document control", "text": "Versions, approvals and review alerts for every policy and SOP."},
+        {"url": "/nabh/capa/", "role": "quality", "selector": "#capaTable", "title": "CAPA", "text": "Findings and incidents tracked to closure with evidence."},
+        {"url": "/nabh/", "role": "quality", "selector": "#mockReport", "title": "Mock assessment report", "text": "One-click PDF of readiness by chapter, open gaps, overdue documents and open CAPAs."}
+      ]
+    },
+    "ai": {
+      "title": "AI assistant",
+      "steps": [
+        {"url": "/assistant/", "role": "patient", "selector": "#waPhone", "action": "say:What is included in the full body check?", "title": "Answers from your own information", "text": "The assistant searches the hospital's knowledge base and shows the source of every answer."},
+        {"url": "/assistant/", "role": "patient", "selector": "#waPhone", "action": "say:Book appointment", "title": "Books real appointments", "text": "Reply with numbers to pick department, doctor, day and time. The booking lands on the Front desk board."},
+        {"url": "/assistant/", "role": "patient", "selector": "#waPhone", "action": "say:Which tablet should I take for fever?", "title": "No medical advice", "text": "Medicine and diagnosis questions are politely refused and the patient is offered a doctor's appointment."},
+        {"url": "/assistant/", "role": "patient", "selector": "#waPhone", "action": "say:My father has chest pain", "title": "Emergency rule", "text": "Emergency words get the emergency number and 'call 108' immediately, and staff are alerted."},
+        {"url": "/assistant/", "role": "patient", "selector": "#aiSafety", "title": "Always-on safety rules", "text": "These rules apply in every mode, with or without the Claude AI connection."}
+      ]
+    }
+  }
+}

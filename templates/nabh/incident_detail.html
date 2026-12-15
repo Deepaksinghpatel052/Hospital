@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Incident #{{ i.id }}{% endblock %}
+{% block subnav %}{% include "nabh/_subnav.html" %}{% endblock %}
+{% block content %}
+<div class="container py-2" style="max-width:1000px">
+  <div class="page-head"><div><a href="{% url 'nabh:incidents' %}" class="small">← Incidents</a><h1>Incident #{{ i.id }}: {{ i.get_incident_type_display }}</h1><div class="question">{{ i.location }} · {{ i.reported_on|date:"d-m-Y H:i" }} · <span class="chip text-bg-{{ i.severity|status_class }}">{{ i.get_severity_display }}</span></div></div></div>
+  <div class="row g-3">
+    <div class="col-md-6"><div class="card p-3"><div class="card-title-sm">Description</div><p>{{ i.description }}</p>
+      <form method="post">{% csrf_token %}<label class="form-label small" for="inv">Investigation / root cause</label><textarea class="form-control mb-2" id="inv" name="investigation" rows="4">{{ i.investigation }}</textarea>
+        <label class="form-label small" for="ist">Status</label><select class="form-select mb-2" id="ist" name="status">{% for k, v in statuses %}<option value="{{ k }}" {% if k == i.status %}selected{% endif %}>{{ v }}</option>{% endfor %}</select><button class="btn btn-brand">Save</button></form></div></div>
+    <div class="col-md-6"><div class="card p-3"><div class="d-flex justify-content-between"><div class="card-title-sm">Linked CAPA</div><button class="btn btn-sm btn-outline-danger" data-bs-toggle="modal" data-bs-target="#capaModal"><i class="bi bi-plus"></i> Raise CAPA</button></div>
+      {% for c in i.capas.all %}<div class="border-bottom py-2 small"><strong>{{ c.title }}</strong> · {{ c.owner }} · due {{ c.due_date|dmy }} <span class="chip text-bg-{{ c.status|status_class }}">{{ c.get_status_display }}</span></div>{% empty %}<p class="small text-muted mt-2">No CAPA yet.</p>{% endfor %}</div></div>
+  </div>
+</div>
+{% include "nabh/_capa_modal.html" %}
+{% endblock %}

@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block title %}Automations{% endblock %}
+{% block subnav %}{% include "crm/_subnav.html" %}{% endblock %}
+{% block content %}
+<div class="container py-2">
+  <div class="page-head"><div><h1>Automations</h1><div class="question">Which messages go out on their own, so staff don't have to call?</div></div>
+    <div class="his-note"><i class="bi bi-info-circle"></i> Simulated in the demo – messages are generated and logged, not sent. Auto-send needs the WhatsApp Business API (full version).</div></div>
+  <div class="row g-3">
+    <div class="col-lg-7" id="automationList">
+      {% for t in templates %}
+      <div class="card p-3 mb-2" id="auto-{{ t.key }}">
+        <div class="d-flex justify-content-between align-items-start gap-2">
+          <div><div class="fw-bold">{{ t.name }}</div><div class="small text-muted">{{ t.description }}</div></div>
+          <div class="form-check form-switch"><input class="form-check-input auto-toggle" type="checkbox" role="switch" id="tg{{ t.id }}" data-id="{{ t.id }}" {% if t.enabled %}checked{% endif %}><label class="form-check-label small" for="tg{{ t.id }}">On</label></div>
+        </div>
+        <details class="mt-2"><summary class="small">Edit message template</summary>
+          <form class="ajax-form mt-2" action="{% url 'crm:automation_save' t.id %}">{% csrf_token %}
+            <label class="visually-hidden" for="body{{ t.id }}">Template</label><textarea class="form-control form-control-sm" id="body{{ t.id }}" name="body" rows="3">{{ t.body }}</textarea>
+            <div class="d-flex justify-content-between mt-1"><span class="hint">Placeholders like {name}, {doctor}, {date} are filled automatically.</span><button class="btn btn-sm btn-outline-brand">Save</button></div>
+          </form></details>
+        <div class="d-flex flex-wrap gap-2 mt-2 align-items-center">
+          {% if t.key == 'running_late' %}
+            <select class="form-select form-select-sm w-auto late-doc" aria-label="Doctor">{% for d in doctors %}<option value="{{ d.id }}">{{ d.name }}</option>{% endfor %}</select>
+            <select class="form-select form-select-sm w-auto late-min" aria-label="Minutes late"><option>15</option><option selected>30</option><option>45</option><option>60</option></select>
+          {% endif %}
+          <button class="btn btn-sm btn-brand run-now" data-key="{{ t.key }}"><i class="bi bi-play-fill"></i> Run now (demo)</button>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    <div class="col-lg-5">
+      <div class="card p-3 sticky-top" style="top:120px" id="automationLog">
+        <div class="card-title-sm mb-2">Automation log (latest)</div>
+        <div style="max-height:65vh;overflow:auto">
+        {% for l in log %}<div class="border-bottom py-2 small"><div class="d-flex justify-content-between"><strong>{{ l.template_name }}</strong><span class="text-muted">{{ l.created|date:"d-m H:i" }}</span></div>
+          <div>To {{ l.recipient }} ({{ l.mobile }}) · {{ l.trigger }}</div><div class="text-muted text-truncate" title="{{ l.message }}">{{ l.message }}</div></div>
+        {% empty %}<div class="empty">No messages yet.</div>{% endfor %}</div>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="modal fade" id="runModal" tabindex="-1"><div class="modal-dialog modal-dialog-centered modal-lg modal-dialog-scrollable"><div class="modal-content">
+  <div class="modal-header"><h5 class="modal-title">Generated messages</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+  <div class="modal-body" id="runBody"></div>
+</div></div></div>
+{% endblock %}
+{% block scripts %}<script>
+$(".auto-toggle").on("change", function () { $.post("/crm/automations/" + $(this).data("id") + "/toggle/", { enabled: this.checked }).done((r) => toast(r.message)).fail(ajaxError); });
+$(".run-now").on("click", function () {
+  const $c = $(this).closest(".card"), data = {};
+  if ($c.find(".late-doc").length) { data.doctor = $c.find(".late-doc").val(); data.minutes = $c.find(".late-min").val(); }
+  $.post("/crm/automations/run/" + $(this).data("key") + "/", data).done(function (r) {
+    toast(r.message);
+    const $b = $("#runBody").empty().append(`<p class="small">${esc(r.message)}</p>`);
+    if (!r.items.length) $b.append('<div class="empty">No patients match this automation right now.</div>');
+    r.items.forEach((i) => $b.append(`<div class="mb-3"><div class="small fw-semibold mb-1">To ${esc(i.to)}</div><div class="wa-preview"><div class="wa-bubble in">${esc(i.message)}</div></div>
+      <a class="btn btn-sm btn-success mt-1" target="_blank" rel="noopener" href="${esc(i.wa)}"><i class="bi bi-whatsapp"></i> Send via WhatsApp</a></div>`));
+    bootstrap.Modal.getOrCreateInstance($("#runModal")[0]).show();
+    $("#runModal").one("hidden.bs.modal", () => location.reload());
+  }).fail(ajaxError);
+});
+</script>{% endblock %}

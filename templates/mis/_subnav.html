@@ -1,0 +1,9 @@
+{% with p=request.path %}
+<div class="subnav no-print"><div class="container-fluid px-3"><ul class="nav">
+  <li class="nav-item"><a class="nav-link {% if p == '/mis/' %}active{% endif %}" href="{% url 'mis:dashboard' %}"><i class="bi bi-speedometer2"></i> Dashboard</a></li>
+  <li class="nav-item"><a class="nav-link {% if 'import' in p %}active{% endif %}" href="{% url 'mis:import' %}" id="importNav"><i class="bi bi-upload"></i> Import from HIS / Excel</a></li>
+  <li class="nav-item"><a class="nav-link {% if 'tpa' in p %}active{% endif %}" href="{% url 'mis:tpa' %}"><i class="bi bi-hourglass-split"></i> TPA claims</a></li>
+  <li class="nav-item"><a class="nav-link" href="{% url 'hospital:bed_board' %}"><i class="bi bi-hospital"></i> Bed board</a></li>
+  <li class="nav-item"><a class="nav-link" href="#" data-locked="multibranch" data-title="Multi-branch dashboard" data-text="One dashboard across all hospitals and clinics in your group."><i class="bi bi-lock"></i> Multi-branch</a></li>
+</ul></div></div>
+{% endwith %}

@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Enquiry sources{% endblock %}
+{% block subnav %}{% include "crm/_subnav.html" %}{% endblock %}
+{% block content %}
+<div class="container py-2">
+  <div class="page-head"><div><h1>Sources &amp; health camps</h1><div class="question">Which sources and camps bring patients who actually come?</div></div></div>
+  <div class="row g-3">
+    <div class="col-lg-7"><div class="card p-3"><div class="card-title-sm mb-2">By source</div>
+      <div class="table-responsive"><table class="table table-sm mb-0"><thead><tr><th>Source</th><th class="text-end">Enquiries</th><th class="text-end">Appointments</th><th class="text-end">Converted</th><th class="text-end">Conversion</th></tr></thead>
+      <tbody>{% for r in rows %}<tr><td>{{ r.label }}</td><td class="text-end">{{ r.n }}</td><td class="text-end">{{ r.appts }}</td><td class="text-end">{{ r.conv }}</td><td class="text-end fw-semibold">{{ r.pct }}%</td></tr>{% endfor %}</tbody></table></div></div></div>
+    <div class="col-lg-5"><div class="card p-3 h-100"><div class="card-title-sm mb-2">Enquiries by source</div><canvas id="srcChart" height="260" aria-label="Enquiries by source chart" role="img"></canvas></div></div>
+    <div class="col-12"><div class="card p-3"><div class="card-title-sm mb-2">Health camps</div>
+      <table class="table table-sm mb-0"><thead><tr><th>Camp</th><th class="text-end">Enquiries</th><th class="text-end">Appointments</th><th class="text-end">Converted</th></tr></thead>
+      <tbody>{% for c in camps %}<tr><td>{{ c.camp_name|default:"(not named)" }}</td><td class="text-end">{{ c.n }}</td><td class="text-end">{{ c.appts }}</td><td class="text-end">{{ c.conv }}</td></tr>{% empty %}<tr><td colspan="4" class="text-muted">No camp leads yet.</td></tr>{% endfor %}</tbody></table></div></div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script><script>
+new Chart(document.getElementById("srcChart"), { type: "bar", data: { labels: [{% for r in rows %}"{{ r.label|escapejs }}",{% endfor %}],
+  datasets: [{ label: "Enquiries", data: [{% for r in rows %}{{ r.n }},{% endfor %}], backgroundColor: "#94a3b8" }, { label: "Converted", data: [{% for r in rows %}{{ r.conv }},{% endfor %}], backgroundColor: getComputedStyle(document.documentElement).getPropertyValue("--brand") }] },
+  options: { indexAxis: "y", plugins: { legend: { position: "bottom" } } } });
+</script>{% endblock %}

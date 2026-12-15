@@ -1,0 +1,8 @@
+{% with p=request.path %}
+<div class="subnav no-print"><div class="container-fluid px-3"><ul class="nav">
+  <li class="nav-item"><a class="nav-link {% if p == '/crm/' %}active{% endif %}" href="{% url 'crm:pipeline' %}"><i class="bi bi-kanban"></i> Pipeline</a></li>
+  <li class="nav-item"><a class="nav-link {% if 'followups' in p %}active{% endif %}" href="{% url 'crm:followups' %}"><i class="bi bi-alarm"></i> Follow-ups</a></li>
+  <li class="nav-item"><a class="nav-link {% if 'report' in p %}active{% endif %}" href="{% url 'crm:report' %}"><i class="bi bi-bar-chart"></i> Source &amp; camp report</a></li>
+  <li class="nav-item"><a class="nav-link {% if 'automations' in p %}active{% endif %}" href="{% url 'crm:automations' %}"><i class="bi bi-lightning-charge"></i> Automations</a></li>
+</ul></div></div>
+{% endwith %}

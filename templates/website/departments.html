@@ -1,0 +1,14 @@
+{% extends "website/site_base.html" %}
+{% block title %}Departments{% endblock %}
+{% block meta_description %}Departments and specialities at {{ H.name }}, {{ H.city }}.{% endblock %}
+{% block content %}
+<div class="container section">
+  <h1 class="fw-bold mb-4">Departments</h1>
+  <div class="row g-3">
+    {% for d in departments %}
+    <div class="col-md-6 col-lg-4"><a class="card p-4 h-100 text-decoration-none text-reset hub-card" href="{% url 'website:department' d.slug %}">
+      <i class="bi bi-{{ d.icon }} fs-2 text-brand"></i><h2 class="h5 fw-bold mt-2">{{ d.name }}</h2><p class="small text-muted mb-0">{{ d.description }}</p></a></div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

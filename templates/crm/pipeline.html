@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block title %}Patient enquiry pipeline{% endblock %}
+{% block subnav %}{% include "crm/_subnav.html" %}{% endblock %}
+{% block content %}
+<div class="container-fluid px-3">
+  <div class="page-head">
+    <div><h1>Patient enquiries</h1><div class="question">Which enquiries still need a call, and where do patients come from?</div></div>
+    <div class="d-flex flex-wrap gap-2 align-items-center">
+      <a href="{% url 'crm:followups' %}" class="btn btn-outline-warning" id="followupBadge"><i class="bi bi-alarm"></i> Due today <span class="badge text-bg-warning">{{ due_today }}</span> · Overdue <span class="badge text-bg-danger">{{ overdue }}</span></a>
+      <form method="get"><label class="visually-hidden" for="srcF">Source</label><select class="form-select" id="srcF" name="source" onchange="this.form.submit()"><option value="">All sources</option>{% for k, v in sources %}<option value="{{ k }}" {% if src == k %}selected{% endif %}>{{ v }}</option>{% endfor %}</select></form>
+      <button class="btn btn-brand" data-bs-toggle="modal" data-bs-target="#leadModal"><i class="bi bi-plus-lg"></i> New enquiry</button>
+    </div>
+  </div>
+  <p class="hint">Drag a card to move it to the next stage. {% explain "Every enquiry from web, WhatsApp, phone, camps and referrals in one place – nothing is lost." %}</p>
+  <div class="kanban" id="kanban">
+    {% for c in cols %}
+    <div class="kcol"><h6>{{ c.label }} <span class="badge text-bg-light">{{ c.count }}</span></h6>
+      <div class="klist" data-stage="{{ c.key }}">
+        {% for l in c.leads %}
+        <div class="kcard {% if l.follow_up_date %}{% now 'Y-m-d' as td %}{% if l.follow_up_date|date:'Y-m-d' < td %}overdue{% elif l.follow_up_date|date:'Y-m-d' == td %}today{% endif %}{% endif %}" draggable="true" data-id="{{ l.id }}">
+          <a href="{% url 'crm:detail' l.id %}" class="fw-semibold text-reset text-decoration-none">{{ l.name }}</a>
+          <div class="small text-muted">{{ l.interest }}</div>
+          <div class="d-flex justify-content-between small mt-1"><span class="chip text-bg-light">{{ l.get_source_display }}</span>{% if l.follow_up_date %}<span><i class="bi bi-alarm"></i> {{ l.follow_up_date|date:"d-m" }}</span>{% endif %}</div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+<div class="modal fade" id="leadModal" tabindex="-1"><div class="modal-dialog modal-dialog-centered"><div class="modal-content">
+  <form class="ajax-form" action="{% url 'crm:create' %}" data-follow="1">{% csrf_token %}
+  <div class="modal-header"><h5 class="modal-title">New enquiry</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+  <div class="modal-body"><div class="row g-2">
+    <div class="col-7"><label class="form-label small" for="ln">Name</label><input class="form-control" id="ln" name="name" required></div>
+    <div class="col-5"><label class="form-label small" for="lm">Mobile</label><input class="form-control" id="lm" name="mobile" required></div>
+    <div class="col-6"><label class="form-label small" for="ls">Source</label><select class="form-select" id="ls" name="source">{% for k, v in sources %}<option value="{{ k }}" {% if k == 'phone' %}selected{% endif %}>{{ v }}</option>{% endfor %}</select></div>
+    <div class="col-6"><label class="form-label small" for="lc">Camp name (if camp)</label><input class="form-control" id="lc" name="camp_name"></div>
+    <div class="col-6"><label class="form-label small" for="ld">Department</label><select class="form-select" id="ld" name="department"><option value="">-</option>{% for d in departments %}<option value="{{ d.id }}">{{ d.name }}</option>{% endfor %}</select></div>
+    <div class="col-6"><label class="form-label small" for="lp">Package</label><select class="form-select" id="lp" name="package"><option value="">-</option>{% for p in packages %}<option value="{{ p.id }}">{{ p.name }}</option>{% endfor %}</select></div>
+    <div class="col-12"><label class="form-label small" for="ldt">Details</label><textarea class="form-control" id="ldt" name="details" rows="2"></textarea></div>
+  </div></div>
+  <div class="modal-footer"><button class="btn btn-brand">Save enquiry</button></div></form>
+</div></div></div>
+{% endblock %}
+{% block scripts %}<script>
+let dragId = null;
+$("#kanban").on("dragstart", ".kcard", function (e) { dragId = $(this).data("id"); e.originalEvent.dataTransfer.setData("text/plain", dragId); });
+$("#kanban").on("dragover", ".klist", function (e) { e.preventDefault(); $(this).addClass("drag-over"); });
+$("#kanban").on("dragleave drop", ".klist", function () { $(this).removeClass("drag-over"); });
+$("#kanban").on("drop", ".klist", function (e) {
+  e.preventDefault(); const $list = $(this), $card = $(`.kcard[data-id=${dragId}]`);
+  $.post("/crm/lead/" + dragId + "/move/", { stage: $list.data("stage") }).done(function (r) { $card.prependTo($list); toast(r.message); }).fail(ajaxError);
+});
+</script>{% endblock %}

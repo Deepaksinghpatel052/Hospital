@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}Import from HIS / Excel{% endblock %}
+{% block subnav %}{% include "mis/_subnav.html" %}{% endblock %}
+{% block content %}
+<div class="container py-2" style="max-width:1000px">
+  <div class="page-head"><div><h1>Import from HIS / Excel</h1><div class="question">Use the reports your HIS already exports – no integration project needed to start.</div></div></div>
+  <div class="row g-3">
+    <div class="col-lg-7"><div class="card p-4" id="importCard">
+      <ol class="small text-muted ps-3"><li>Export the OPD register, IPD register or collections report from your HIS as CSV or Excel.</li><li>Upload it here and match the columns once – we remember the mapping.</li><li>Check the preview, then import. The dashboard updates immediately.</li></ol>
+      <form method="post" enctype="multipart/form-data">{% csrf_token %}
+        <label class="form-label" for="rt">Report type</label>
+        <select class="form-select mb-3" id="rt" name="report_type">{% for k, v in reports %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</select>
+        <label class="form-label" for="ff">File (CSV or XLSX, max {{ CFG.UPLOAD_MAX_MB }} MB)</label>
+        <input class="form-control mb-3" type="file" id="ff" name="file" accept=".csv,.xlsx" required>
+        <button class="btn btn-brand"><i class="bi bi-upload"></i> Upload and map columns</button>
+      </form>
+    </div></div>
+    <div class="col-lg-5">
+      <div class="card p-3 mb-3"><div class="card-title-sm mb-2">Sample HIS exports (to try it live)</div>
+        {% for s in samples %}<a class="d-block small py-1" href="{% url 'mis:import_sample' s %}"><i class="bi bi-file-earmark-spreadsheet"></i> {{ s }}</a>{% empty %}<p class="small text-muted">Run seed_demo to create sample files.</p>{% endfor %}
+        <p class="hint mt-2 mb-0">The OPD sample has two bad rows on purpose, so you can show the validation.</p></div>
+      <div class="card p-3"><div class="card-title-sm mb-2">Recent imports</div>
+        {% for b in batches %}<div class="small border-bottom py-1">{{ b.created|date:"d-m-Y H:i" }} · {{ b.report_type|upper }} · {{ b.filename }} · <span class="text-success">{{ b.rows_imported }} imported</span>{% if b.rows_skipped %}, <span class="text-danger">{{ b.rows_skipped }} skipped</span>{% endif %}</div>{% empty %}<div class="small text-muted">No imports yet.</div>{% endfor %}</div>
+    </div>
+  </div>
+</div>
+{% endblock %}

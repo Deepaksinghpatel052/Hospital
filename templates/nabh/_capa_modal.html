@@ -1,0 +1,7 @@
+<div class="modal fade" id="capaModal" tabindex="-1"><div class="modal-dialog modal-dialog-centered"><div class="modal-content">
+  <form method="post" action="{% url 'nabh:capa_create' %}">{% csrf_token %}
+  <input type="hidden" name="finding" id="capaFinding"><input type="hidden" name="incident" id="capaIncident" value="{{ i.id|default:'' }}"><input type="hidden" name="back" value="{{ request.path }}">
+  <div class="modal-header"><h5 class="modal-title">Raise CAPA</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+  <div class="modal-body">{% for f in capa_form %}<div class="mb-2"><label class="form-label small" for="{{ f.id_for_label }}">{{ f.label }}</label>{{ f }}</div>{% endfor %}</div>
+  <div class="modal-footer"><button class="btn btn-brand">Raise CAPA</button></div></form>
+</div></div></div>

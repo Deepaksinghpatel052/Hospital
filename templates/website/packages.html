@@ -1,0 +1,35 @@
+{% extends "website/site_base.html" %}
+{% block title %}Health packages{% endblock %}
+{% block meta_description %}Health check-up packages at {{ H.name }}, {{ H.city }}: full body, cardiac, women's wellness and more.{% endblock %}
+{% block content %}
+<div class="container section">
+  <h1 class="fw-bold mb-4">Health packages</h1>
+  <div class="row g-3">
+    {% for p in packages %}
+    <div class="col-md-6 col-lg-4" id="pkg-{{ p.slug }}"><div class="card p-4 h-100">
+      <i class="bi bi-{{ p.icon }} fs-2 text-brand"></i><h2 class="h5 fw-bold mt-2">{{ p.name }}</h2><p class="small text-muted">{{ p.description }}</p>
+      <div class="fs-3 fw-bold mb-2">{{ p.price|inr }}</div>
+      <ul class="small ps-3">{% for i in p.inclusion_list %}<li>{{ i }}</li>{% endfor %}</ul>
+      <button class="btn btn-brand mt-auto" data-bs-toggle="modal" data-bs-target="#pkgModal" data-pkg="{{ p.id }}" data-name="{{ p.name }}">Enquire / Book</button>
+    </div></div>
+    {% endfor %}
+  </div>
+</div>
+<div class="modal fade" id="pkgModal" tabindex="-1"><div class="modal-dialog modal-dialog-centered"><div class="modal-content">
+  <form class="ajax-form" action="{% url 'website:enquiry' %}" data-reset="1">{% csrf_token %}
+  <div class="modal-header"><h5 class="modal-title">Book a health package</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+  <div class="modal-body">
+    <input type="hidden" name="kind" value="enquiry"><input type="hidden" name="enquiry_type" value="package"><input type="hidden" name="package" id="pkgId">
+    <p class="fw-semibold" id="pkgName"></p>
+    <div class="mb-2"><label class="form-label" for="pn">Name</label><input class="form-control" id="pn" name="name" required></div>
+    <div class="mb-2"><label class="form-label" for="pm">Mobile</label><input class="form-control" id="pm" name="mobile" pattern="[6-9][0-9]{9}" required></div>
+    <div class="mb-2"><label class="form-label" for="pmsg">Preferred date / message</label><textarea class="form-control" id="pmsg" name="message" rows="2"></textarea></div>
+    <p class="hint mb-0">Our team will call to fix a time. Online payment is in the full version.</p>
+  </div>
+  <div class="modal-footer"><button class="btn btn-brand">Send request</button></div></form>
+</div></div></div>
+{% endblock %}
+{% block scripts %}<script>
+$("#pkgModal").on("show.bs.modal", function (e) { const b = $(e.relatedTarget); $("#pkgId").val(b.data("pkg")); $("#pkgName").text(b.data("name")); });
+$("#pkgModal form").on("ajax:done", () => bootstrap.Modal.getInstance($("#pkgModal")[0]).hide());
+</script>{% endblock %}

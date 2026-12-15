@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Document control{% endblock %}
+{% block subnav %}{% include "nabh/_subnav.html" %}{% endblock %}
+{% block content %}
+<div class="container-fluid px-3" style="max-width:1400px">
+  <div class="page-head"><div><h1>Document control</h1><div class="question">Which policies and SOPs are valid, and which need review?</div></div>
+    <button class="btn btn-brand" data-bs-toggle="modal" data-bs-target="#docModal"><i class="bi bi-plus-lg"></i> Add document</button></div>
+  <ul class="nav nav-pills mb-3" id="docTabs">
+    <li class="nav-item"><a class="nav-link {% if tab == 'all' %}active{% endif %}" href="?tab=all">All current</a></li>
+    <li class="nav-item"><a class="nav-link {% if tab == 'due' %}active{% endif %}" href="?tab=due">Review due <span class="badge text-bg-warning">{{ due_n }}</span></a></li>
+    <li class="nav-item"><a class="nav-link {% if tab == 'overdue' %}active{% endif %}" href="?tab=overdue">Overdue <span class="badge text-bg-danger">{{ overdue_n }}</span></a></li>
+  </ul>
+  <div class="card" id="docTable"><div class="table-responsive"><table class="table table-sm table-hover align-middle mb-0">
+    <thead class="table-light"><tr><th>Doc no.</th><th>Title</th><th>Type</th><th>Department / owner</th><th>Version</th><th>Approval</th><th>Effective</th><th>Next review {% explain "Owners get an alert before the review date, so no document expires before the assessment." %}</th></tr></thead>
+    <tbody>{% for d in docs %}<tr>
+      <td class="small"><a href="{% url 'nabh:document' d.id %}">{{ d.doc_no }}</a></td><td>{{ d.title }}</td><td>{{ d.get_doc_type_display }}</td>
+      <td class="small">{{ d.department }}<div class="text-muted">{{ d.owner }}</div></td><td>v{{ d.version }}</td>
+      <td><span class="chip text-bg-{{ d.approval_status|status_class }}">{{ d.get_approval_status_display }}</span></td>
+      <td class="small">{{ d.effective_date|dmy }}</td>
+      <td class="small">{{ d.next_review_date|dmy }} {% if d.review_state == 'overdue' %}<span class="chip text-bg-danger">Overdue</span>{% elif d.review_state == 'due_soon' %}<span class="chip text-bg-warning">In {{ d.days_to_review }} d</span>{% endif %}</td>
+    </tr>{% empty %}<tr><td colspan="8"><div class="empty">No documents here.</div></td></tr>{% endfor %}</tbody>
+  </table></div></div>
+</div>
+<div class="modal fade" id="docModal" tabindex="-1"><div class="modal-dialog modal-dialog-centered modal-lg"><div class="modal-content">
+  <form method="post" action="{% url 'nabh:document_add' %}" enctype="multipart/form-data">{% csrf_token %}
+  <div class="modal-header"><h5 class="modal-title">Add controlled document</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+  <div class="modal-body"><div class="row g-2">{% for f in form %}<div class="col-md-6"><label class="form-label small" for="{{ f.id_for_label }}">{{ f.label }}</label>{{ f }}</div>{% endfor %}</div></div>
+  <div class="modal-footer"><button class="btn btn-brand">Save</button></div></form>
+</div></div></div>
+{% endblock %}

@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Follow-ups{% endblock %}
+{% block subnav %}{% include "crm/_subnav.html" %}{% endblock %}
+{% block content %}
+<div class="container py-2">
+  <div class="page-head"><div><h1>Follow-ups</h1><div class="question">Who must we call today?</div></div></div>
+  <div class="row g-3">
+    <div class="col-lg-6"><div class="card p-3"><div class="card-title-sm mb-2 text-danger">Overdue ({{ overdue|length }})</div>
+      {% for l in overdue %}{% include "crm/_lead_row.html" %}{% empty %}<div class="empty"><i class="bi bi-emoji-smile"></i>Nothing overdue.</div>{% endfor %}</div></div>
+    <div class="col-lg-6"><div class="card p-3"><div class="card-title-sm mb-2 text-warning">Due today ({{ today_list|length }})</div>
+      {% for l in today_list %}{% include "crm/_lead_row.html" %}{% empty %}<div class="empty"><i class="bi bi-check2-all"></i>All done for today.</div>{% endfor %}</div></div>
+  </div>
+</div>
+{% endblock %}

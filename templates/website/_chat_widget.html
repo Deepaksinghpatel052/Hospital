@@ -1,0 +1,13 @@
+<button class="chat-fab" id="chatFab" aria-label="Chat with our assistant"><i class="bi bi-whatsapp"></i></button>
+<div class="chat-panel" id="chatPanel" role="dialog" aria-label="Hospital assistant chat">
+  <div class="wa-head d-flex align-items-center gap-2 p-2 text-white" style="background:#075e54">
+    <i class="bi bi-robot fs-4"></i><div class="flex-grow-1 lh-sm"><strong>{{ H.name }}</strong><br><small>Assistant · answers from hospital info</small></div>
+    <button class="btn btn-sm btn-outline-light" data-chat-reset title="New chat"><i class="bi bi-arrow-repeat"></i></button>
+    <button class="btn-close btn-close-white" aria-label="Close chat"></button>
+  </div>
+  <div class="wa-body flex-grow-1 overflow-auto p-2 d-flex flex-column gap-2">
+    <div class="wa-bubble in welcome">Hello! 👋 Ask me about doctors, OPD timings, packages or insurance — or type “book” to book an appointment. I can't give medical advice.</div>
+  </div>
+  <div class="quick-replies"><button class="btn btn-light btn-sm" data-say="OPD timings">OPD timings</button><button class="btn btn-light btn-sm" data-say="Book appointment">Book</button><button class="btn btn-light btn-sm" data-say="Which insurance do you accept?">Insurance</button><button class="btn btn-light btn-sm" data-say="Talk to front desk">Front desk</button></div>
+  <form class="d-flex gap-1 p-2" style="background:#f0f0f0"><label class="visually-hidden" for="webChatText">Message</label><input class="form-control rounded-pill" id="webChatText" name="text" autocomplete="off" placeholder="Type a message"><button class="btn btn-success rounded-circle" aria-label="Send"><i class="bi bi-send-fill"></i></button></form>
+</div>

@@ -1,0 +1,103 @@
+{% extends "website/site_base.html" %}
+{% block title %}Book an appointment{% endblock %}
+{% block meta_description %}Book a doctor appointment online at {{ H.name }}, {{ H.city }}. Only real free slots are shown.{% endblock %}
+{% block content %}
+<div class="container section" style="max-width:860px">
+  <h1 class="fw-bold mb-1">Book an appointment</h1>
+  <p class="text-muted">Only real free slots from the doctor's schedule are shown — no double booking. {% explain "Patients book 24x7 without calling; the front desk sees the booking instantly." %}</p>
+  <div class="steps" aria-hidden="true"><div class="s on" data-s="1"></div><div class="s" data-s="2"></div><div class="s" data-s="3"></div><div class="s" data-s="4"></div><div class="s" data-s="5"></div></div>
+
+  <div class="card p-3 p-md-4" id="bookingCard">
+    <!-- 1 department -->
+    <div class="bstep" data-step="1" id="stepDept">
+      <h2 class="h5 fw-bold">1. Choose a department</h2>
+      <div class="row g-2">{% for d in departments %}<div class="col-6 col-md-4"><button type="button" class="choice" data-dept="{{ d.slug }}"><i class="bi bi-{{ d.icon }} text-brand me-1"></i> {{ d.name }}</button></div>{% endfor %}</div>
+    </div>
+    <!-- 2 doctor -->
+    <div class="bstep d-none" data-step="2" id="stepDoctor">
+      <h2 class="h5 fw-bold">2. Choose a doctor</h2><div class="row g-2" id="doctorList"></div>
+    </div>
+    <!-- 3 date -->
+    <div class="bstep d-none" data-step="3" id="stepDate">
+      <h2 class="h5 fw-bold">3. Choose a day</h2><div class="d-flex flex-wrap gap-2" id="dayList"></div>
+    </div>
+    <!-- 4 slot -->
+    <div class="bstep d-none" data-step="4" id="stepSlot">
+      <h2 class="h5 fw-bold">4. Choose a time</h2><div class="d-flex flex-wrap gap-2" id="slotList"></div>
+    </div>
+    <!-- 5 details -->
+    <div class="bstep d-none" data-step="5" id="stepDetails">
+      <h2 class="h5 fw-bold">5. Patient details</h2>
+      <div class="alert alert-light border small" id="summary"></div>
+      <form id="bookForm" novalidate>{% csrf_token %}
+        <input type="hidden" name="doctor"><input type="hidden" name="date"><input type="hidden" name="slot">
+        <div class="row g-2">
+          <div class="col-md-6"><label class="form-label" for="bn">Patient name</label><input class="form-control form-control-lg" id="bn" name="name" required></div>
+          <div class="col-md-6"><label class="form-label" for="bm">Mobile number</label><input class="form-control form-control-lg" id="bm" name="mobile" inputmode="numeric" placeholder="10-digit mobile" required></div>
+          <div class="col-4"><label class="form-label" for="ba">Age</label><input class="form-control" id="ba" name="age" type="number" min="0" max="120" required></div>
+          <div class="col-4"><label class="form-label" for="bg">Gender</label><select class="form-select" id="bg" name="gender"><option value="M">Male</option><option value="F">Female</option><option value="O">Other</option></select></div>
+          <div class="col-4"><label class="form-label" for="bv">Visit</label><select class="form-select" id="bv" name="visit_type"><option value="new">New patient</option><option value="followup">Returning</option></select></div>
+        </div>
+        <button class="btn btn-brand btn-xl w-100 mt-3" id="confirmBook">Confirm appointment</button>
+      </form>
+    </div>
+    <div class="d-flex justify-content-between mt-3"><button class="btn btn-link px-0 d-none" id="backBtn"><i class="bi bi-arrow-left"></i> Back</button></div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}<script>
+(function () {
+  let step = 1; const sel = {};
+  function show(n) {
+    step = n; $(".bstep").addClass("d-none").filter(`[data-step=${n}]`).removeClass("d-none");
+    $(".steps .s").each(function () { $(this).toggleClass("on", $(this).data("s") <= n); });
+    $("#backBtn").toggleClass("d-none", n === 1);
+  }
+  function pickDept(slug) {
+    sel.dept = slug;
+    $.getJSON("{% url 'website:api_doctors' %}", { department: slug }).done(function (r) {
+      const $l = $("#doctorList").empty();
+      r.doctors.forEach((d) => $l.append(`<div class="col-md-6"><button type="button" class="choice" data-doc="${d.id}" data-name="${esc(d.name)}">
+        <div class="fw-bold">${esc(d.name)}</div><div class="small text-muted">${esc(d.qual)}</div><div class="small">${esc(d.days)} · ₹${d.fee}</div></button></div>`));
+      if (!r.doctors.length) $l.html('<p class="empty">No doctors in this department.</p>');
+      show(2);
+    });
+  }
+  function pickDoctor(id, name) {
+    sel.doctor = id; sel.doctorName = name;
+    $.getJSON("{% url 'website:api_days' %}", { doctor: id }).done(function (r) {
+      const $l = $("#dayList").empty();
+      r.days.forEach((d) => $l.append(`<button type="button" class="choice text-center" style="width:96px" data-date="${d.date}" ${d.free ? "" : "disabled"}>
+        <div class="small">${d.label}</div><div class="fw-bold">${d.dm}</div><div class="small ${d.free ? "text-success" : "text-muted"}">${d.free ? d.free + " free" : "No slots"}</div></button>`));
+      show(3);
+    });
+  }
+  function pickDate(date) {
+    sel.date = date;
+    $.getJSON("{% url 'website:api_slots' %}", { doctor: sel.doctor, date: date }).done(function (r) {
+      const $l = $("#slotList").empty();
+      r.slots.forEach((s) => $l.append(`<button type="button" class="btn btn-outline-brand slot-btn" data-slot="${s.value}" data-label="${s.label}">${s.label}</button>`));
+      if (!r.slots.length) $l.html('<p class="empty">No free slots left on this day.</p>');
+      show(4);
+    });
+  }
+  $(document).on("click", "[data-dept]", function () { pickDept($(this).data("dept")); });
+  $(document).on("click", "[data-doc]", function () { pickDoctor($(this).data("doc"), $(this).data("name")); });
+  $(document).on("click", "[data-date]", function () { pickDate($(this).data("date")); });
+  $(document).on("click", "[data-slot]", function () {
+    sel.slot = $(this).data("slot");
+    const d = new Date(sel.date + "T00:00:00");
+    $("#summary").html(`<i class="bi bi-calendar-check text-brand"></i> <strong>${esc(sel.doctorName)}</strong> · ${d.toLocaleDateString("en-GB", { weekday: "short", day: "2-digit", month: "2-digit", year: "numeric" }).replace(/\//g, "-")} · ${esc($(this).data("label"))}`);
+    const f = $("#bookForm")[0]; f.doctor.value = sel.doctor; f.date.value = sel.date; f.slot.value = sel.slot;
+    show(5); $("#bn").trigger("focus");
+  });
+  $("#backBtn").on("click", () => show(Math.max(1, step - 1)));
+  $("#bookForm").on("submit", function (e) {
+    e.preventDefault();
+    const $b = $("#confirmBook").prop("disabled", true);
+    $.post("{% url 'website:book_submit' %}", $(this).serialize()).done((r) => (location.href = r.redirect))
+      .fail(function (x) { ajaxError(x); $b.prop("disabled", false); if (x.status === 409) pickDate(sel.date); });
+  });
+  {% if pre_doctor %}sel.dept = "{{ pre_doctor.department.slug }}"; pickDoctor({{ pre_doctor.id }}, "{{ pre_doctor.name|escapejs }}");{% elif pre_dept %}pickDept("{{ pre_dept|escapejs }}");{% endif %}
+})();
+</script>{% endblock %}

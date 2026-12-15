@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}{{ lead.name }} – enquiry{% endblock %}
+{% block subnav %}{% include "crm/_subnav.html" %}{% endblock %}
+{% block content %}
+<div class="container py-2">
+  <div class="page-head"><div><a href="{% url 'crm:pipeline' %}" class="small">← Pipeline</a><h1>{{ lead.name }}</h1><div class="question">{{ lead.get_source_display }}{% if lead.camp_name %} · {{ lead.camp_name }}{% endif %}{% if lead.referrer %} · {{ lead.referrer }}{% endif %} · received {{ lead.created|date:"d-m-Y H:i" }}</div></div>
+    <div class="d-flex gap-2"><a class="btn btn-outline-brand" href="tel:{{ lead.mobile }}"><i class="bi bi-telephone"></i> Call {{ lead.mobile }}</a></div></div>
+  <div class="row g-3">
+    <div class="col-lg-5">
+      <div class="card p-3 mb-3">
+        <div class="card-title-sm mb-2">Enquiry</div>
+        <dl class="row small mb-0"><dt class="col-4">For</dt><dd class="col-8">{{ lead.get_enquiry_type_display }} – {{ lead.interest }}</dd>
+          <dt class="col-4">Stage</dt><dd class="col-8"><select class="form-select form-select-sm" id="stageSel" aria-label="Stage">{% for k, v in stages %}<option value="{{ k }}" {% if k == lead.stage %}selected{% endif %}>{{ v }}</option>{% endfor %}</select></dd>
+          <dt class="col-4">Follow-up</dt><dd class="col-8">{{ lead.follow_up_date|dmy|default:"-" }}</dd>
+          <dt class="col-4">Notes</dt><dd class="col-8">{{ lead.details|linebreaksbr|default:"-" }}</dd></dl>
+        {% if lead.chat_transcript %}<details class="mt-2"><summary class="small fw-semibold">Chat transcript (from AI assistant)</summary><pre class="small bg-light p-2 rounded mt-2" style="white-space:pre-wrap">{{ lead.chat_transcript }}</pre></details>{% endif %}
+      </div>
+      <div class="card p-3">
+        <div class="card-title-sm mb-2">WhatsApp templates</div>
+        {% for t in templates %}<div class="d-flex justify-content-between align-items-center border-bottom py-2"><span class="small">{{ t.name }}</span>
+          <button class="btn btn-sm btn-success" data-wa-msg="{{ t.msg }}" data-wa-link="{{ t.wa }}"><i class="bi bi-whatsapp"></i> Preview</button></div>{% endfor %}
+      </div>
+    </div>
+    <div class="col-lg-7">
+      <div class="card p-3 mb-3">
+        <div class="card-title-sm mb-2">Log a call</div>
+        <form class="ajax-form" action="{% url 'crm:log_call' lead.id %}" data-reload="1">{% csrf_token %}
+          <div class="row g-2">
+            <div class="col-md-4"><label class="form-label small" for="co">Outcome</label><select class="form-select" id="co" name="outcome">{% for k, v in outcomes %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</select></div>
+            <div class="col-md-4"><label class="form-label small" for="cf">Next follow-up</label><input class="form-control" type="date" id="cf" name="follow_up_date"></div>
+            <div class="col-md-4 d-flex align-items-end"><button class="btn btn-brand w-100">Save</button></div>
+            <div class="col-12"><label class="form-label small" for="cn">Note</label><input class="form-control" id="cn" name="note"></div>
+          </div>
+        </form>
+      </div>
+      <div class="card p-3"><div class="card-title-sm mb-2">Call history</div>
+        <ul class="list-group list-group-flush">{% for c in lead.calls.all %}<li class="list-group-item px-0 small"><strong>{{ c.get_outcome_display }}</strong> · {{ c.created|date:"d-m-Y H:i" }} {% if c.user %}· {{ c.user.first_name }}{% endif %}{% if c.note %}<div class="text-muted">{{ c.note }}</div>{% endif %}</li>{% empty %}<li class="list-group-item px-0 text-muted small">No calls yet – this patient is waiting for a call.</li>{% endfor %}</ul></div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}<script>
+$("[data-wa-msg]").on("click", function () { showWA("Message to {{ lead.name|escapejs }} (preview)",$(this).data("wa-msg"), $(this).data("wa-link")); });
+$("#stageSel").on("change", function () { $.post("{% url 'crm:move' lead.id %}", { stage: this.value }).done((r) => toast(r.message)).fail(ajaxError); });
+</script>{% endblock %}

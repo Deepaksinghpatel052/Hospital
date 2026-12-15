@@ -1,0 +1,33 @@
+{% extends "website/site_base.html" %}
+{% block title %}Contact and enquiries{% endblock %}
+{% block content %}
+<div class="container section">
+  <div class="row g-4">
+    <div class="col-lg-5">
+      <h1 class="fw-bold">Contact us</h1>
+      <p><i class="bi bi-geo-alt text-brand"></i> {{ H.address }}</p>
+      <p><i class="bi bi-telephone text-brand"></i> <a href="tel:{{ H.phone }}">{{ H.phone }}</a></p>
+      <p><i class="bi bi-truck-front text-danger"></i> Emergency 24x7: <a href="tel:{{ H.emergency_number }}" class="fw-bold text-danger">{{ H.emergency_number }}</a> · Ambulance 108</p>
+      <p><i class="bi bi-whatsapp text-success"></i> <a href="https://wa.me/{{ H.whatsapp }}" target="_blank" rel="noopener">WhatsApp us</a></p>
+      <p><i class="bi bi-envelope text-brand"></i> {{ H.email }}</p>
+      <p><i class="bi bi-clock text-brand"></i> OPD: {{ H.opd_timings }}<br><i class="bi bi-people text-brand"></i> Visiting: {{ H.visiting_hours }}</p>
+    </div>
+    <div class="col-lg-7">
+      <div class="card p-4">
+        <h2 class="h4 fw-bold">Send an enquiry</h2>
+        <form class="ajax-form" action="{% url 'website:enquiry' %}" data-reset="1" id="enquiryForm">{% csrf_token %}
+          <input type="hidden" name="kind" value="enquiry">
+          <div class="row g-2">
+            <div class="col-md-6"><label class="form-label" for="en">Name</label><input class="form-control" id="en" name="name" required></div>
+            <div class="col-md-6"><label class="form-label" for="em">Mobile</label><input class="form-control" id="em" name="mobile" pattern="[6-9][0-9]{9}" required></div>
+            <div class="col-md-6"><label class="form-label" for="et">Enquiry about</label><select class="form-select" id="et" name="enquiry_type"><option value="consultation">Consultation</option><option value="package">Health package</option><option value="surgery">Surgery</option><option value="other">Other</option></select></div>
+            <div class="col-md-6"><label class="form-label" for="ed">Department</label><select class="form-select" id="ed" name="department"><option value="">Not sure</option>{% for d in enquiry_form.fields.department.queryset %}<option value="{{ d.id }}">{{ d.name }}</option>{% endfor %}</select></div>
+            <div class="col-12"><label class="form-label" for="emsg">Message</label><textarea class="form-control" id="emsg" name="message" rows="3"></textarea></div>
+          </div>
+          <button class="btn btn-brand mt-3">Send enquiry</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

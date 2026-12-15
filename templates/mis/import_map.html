@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Map columns{% endblock %}
+{% block subnav %}{% include "mis/_subnav.html" %}{% endblock %}
+{% block content %}
+<div class="container py-2">
+  <div class="page-head"><div><h1>Map columns · {{ info.orig }}</h1><div class="question">{{ total }} rows found. Match each field to a column in your file.{% if saved %} Saved mapping loaded.{% endif %}</div></div>
+    <a href="{% url 'mis:import' %}" class="btn btn-light">Cancel</a></div>
+  <form method="post">{% csrf_token %}
+    <div class="card p-3 mb-3"><div class="row g-2">
+      {% for key, label, req in fields %}
+      <div class="col-md-4 col-lg-3"><label class="form-label small" for="m_{{ key }}">{{ label }}{% if req %} *{% endif %}</label>
+        <select class="form-select form-select-sm" id="m_{{ key }}" name="{{ key }}"><option value="">– not in file –</option>{% for h in headers %}<option value="{{ h }}" {% if mapping|get_item:key == h %}selected{% endif %}>{{ h }}</option>{% endfor %}</select></div>
+      {% endfor %}
+    </div>
+    <div class="d-flex gap-2 mt-3"><button class="btn btn-outline-brand" name="do" value="preview"><i class="bi bi-eye"></i> Save mapping &amp; preview</button>
+      {% if validated %}<button class="btn btn-brand" name="do" value="import" id="doImport"><i class="bi bi-check2"></i> Import {{ ok }} valid rows</button>{% endif %}</div>
+    </div>
+  </form>
+  {% if validated %}
+  <div class="card p-3">
+    <div class="d-flex gap-3 mb-2"><span class="chip text-bg-success">{{ ok }} valid</span><span class="chip text-bg-danger">{{ bad }} with errors (will be skipped)</span><span class="hint">Showing the first 25 rows.</span></div>
+    <div class="table-responsive"><table class="table table-sm small mb-0">
+      <thead class="table-light"><tr><th>Row</th>{% for h in headers %}<th>{{ h }}</th>{% endfor %}<th>Check</th></tr></thead>
+      <tbody>{% for i, row, errors in preview %}<tr class="{% if errors %}table-danger{% endif %}"><td>{{ i }}</td>{% for h in headers %}<td>{{ row|get_item:h|default_if_none:"" }}</td>{% endfor %}<td>{% if errors %}{{ errors|join:"; " }}{% else %}<i class="bi bi-check-circle text-success"></i>{% endif %}</td></tr>{% endfor %}</tbody>
+    </table></div>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

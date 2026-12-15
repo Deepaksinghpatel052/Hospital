@@ -1,0 +1,12 @@
+{% extends "website/site_base.html" %}
+{% block title %}{{ dept.name }}{% endblock %}
+{% block meta_description %}{{ dept.name }} at {{ H.name }}, {{ H.city }}: {{ dept.description }}{% endblock %}
+{% block content %}
+<div class="container section">
+  <nav aria-label="breadcrumb"><ol class="breadcrumb small"><li class="breadcrumb-item"><a href="{% url 'website:departments' %}">Departments</a></li><li class="breadcrumb-item active">{{ dept.name }}</li></ol></nav>
+  <div class="d-flex gap-3 align-items-center mb-3"><i class="bi bi-{{ dept.icon }} display-5 text-brand"></i><div><h1 class="fw-bold mb-1">{{ dept.name }}</h1><p class="text-muted mb-0">{{ dept.description }}</p></div></div>
+  <a href="{% url 'website:book' %}?department={{ dept.slug }}" class="btn btn-brand mb-4"><i class="bi bi-calendar-plus"></i> Book in {{ dept.name }}</a>
+  <h2 class="h4 fw-bold">Our doctors</h2>
+  <div class="row g-3">{% for d in doctors %}<div class="col-md-6 col-lg-4">{% include "website/_doctor_card.html" %}</div>{% empty %}<p class="empty">No doctors listed yet.</p>{% endfor %}</div>
+</div>
+{% endblock %}

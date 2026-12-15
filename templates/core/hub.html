@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}Demo Hub{% endblock %}
+{% block content %}
+<div class="container py-4">
+  <div class="his-banner p-4 p-md-5 mb-4" id="hubBanner">
+    <div class="row align-items-center g-4">
+      <div class="col-lg-8">
+        <div class="small text-uppercase fw-semibold opacity-75 mb-2">Hospital Digital Suite · Interactive demo</div>
+        <h1 class="fw-bold mb-3" style="font-size:clamp(1.5rem,3vw,2.3rem)">Built on top of your existing HIS: we add the patient-facing, management and quality layers.</h1>
+        <p class="mb-0 opacity-75">Your HIS keeps billing and clinical records. This suite adds online booking, OPD flow, live beds, enquiry tracking, an owner's dashboard, NABH readiness and a WhatsApp assistant.</p>
+      </div>
+      <div class="col-lg-4 text-lg-end">
+        <button class="btn btn-tour btn-xl" data-tour="main" id="startTourBtn"><i class="bi bi-play-circle-fill"></i> Start the tour</button>
+        <div class="small mt-2 opacity-75">15 minutes · or pick a short tour from the Tour button</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="d-flex justify-content-between align-items-end mb-3">
+    <h2 class="h5 fw-bold mb-0">Modules</h2>
+    <span class="hint">“Open” switches to the right role automatically.</span>
+  </div>
+  <div class="row g-3" id="hubModules">
+    {% for m in nav_modules %}
+    <div class="col-sm-6 col-lg-4">
+      <div class="card hub-card h-100 p-3" id="hub-{{ m.key }}">
+        <div class="d-flex gap-3 align-items-start">
+          <div class="hub-icon"><i class="bi bi-{{ m.icon }}"></i></div>
+          <div class="flex-grow-1">
+            <h3 class="h6 fw-bold mb-1">{{ m.label }}</h3>
+            <p class="mb-1 small">{{ m.line }}</p>
+            <p class="mb-2 small text-muted"><i class="bi bi-exclamation-circle me-1"></i>Solves: {{ m.problem }}</p>
+          </div>
+        </div>
+        <div class="mt-auto">
+          {% if m.allowed %}<a class="btn btn-brand btn-sm" href="{{ m.url }}">Open <i class="bi bi-arrow-right"></i></a>
+          {% else %}<a class="btn btn-brand btn-sm" href="{{ m.url }}" data-role-switch="{{ m.role }}" data-next="{{ m.url }}">Open <i class="bi bi-arrow-right"></i></a>{% endif %}
+        </div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+
+  <h2 class="h5 fw-bold mt-5 mb-3" id="hubLocked">How the suite grows (full version)</h2>
+  <div class="row g-3">
+    {% for key, label, icon, text in locked_features %}
+    <div class="col-sm-6 col-lg-4">
+      <a href="#" class="card hub-card locked h-100 p-3 text-decoration-none text-reset" data-locked="{{ key }}" data-title="{{ label }}" data-text="{{ text }}">
+        <div class="d-flex gap-3 align-items-center"><div class="hub-icon"><i class="bi bi-{{ icon }}"></i></div>
+          <div><div class="fw-semibold">{{ label }} <i class="bi bi-lock-fill text-warning small"></i></div><div class="small text-muted">{{ text|truncatechars:80 }}</div></div></div>
+      </a>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

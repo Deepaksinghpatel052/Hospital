@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Import checklist{% endblock %}
+{% block subnav %}{% include "nabh/_subnav.html" %}{% endblock %}
+{% block content %}
+<div class="container py-3" style="max-width:780px">
+  <h1 class="h3 fw-bold">Import checklist from Excel</h1>
+  <p class="text-muted">The hospital or its consultant can load their licensed NABH standards. Existing items with the same chapter and code are updated.</p>
+  <div class="card p-4">
+    <p class="small mb-2">Columns (first row is a header): <strong>Chapter code · Code · Requirement · Owner department · Owner · Due date (dd-mm-yyyy)</strong></p>
+    <p class="small">Chapter codes: {% for c in chapters %}<code>{{ c.code }}</code> {% endfor %}</p>
+    <p class="small"><a href="{% url 'nabh:checklist_template' %}"><i class="bi bi-download"></i> Download the template</a></p>
+    <form method="post" enctype="multipart/form-data">{% csrf_token %}
+      <label class="form-label" for="cf">Excel file (.xlsx)</label><input class="form-control mb-3" type="file" id="cf" name="file" accept=".xlsx" required>
+      <button class="btn btn-brand"><i class="bi bi-upload"></i> Import</button>
+    </form>
+  </div>
+</div>
+{% endblock %}

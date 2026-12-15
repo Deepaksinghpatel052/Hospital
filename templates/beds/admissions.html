@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Admissions and discharges{% endblock %}
+{% block subnav %}{% include "opd/_subnav.html" %}{% endblock %}
+{% block content %}
+<div class="container py-2">
+  <div class="page-head"><div><h1>Admissions &amp; discharges</h1><div class="question">Who is going home today, and who has stayed too long?</div></div>
+    <ul class="nav nav-pills"><li class="nav-item"><a class="nav-link {% if tab == 'current' %}active{% endif %}" href="?tab=current">Admitted now</a></li><li class="nav-item"><a class="nav-link {% if tab == 'discharged' %}active{% endif %}" href="?tab=discharged">Recently discharged</a></li></ul></div>
+  <div class="card"><div class="table-responsive"><table class="table table-sm table-hover mb-0">
+    <thead class="table-light"><tr><th>Patient</th><th>Ward / bed</th><th>Doctor</th><th>Admitted</th><th>{% if tab == 'current' %}Expected discharge{% else %}Discharged{% endif %}</th><th>Stay</th><th>Payer</th></tr></thead>
+    <tbody>{% for a in admissions %}<tr>
+      <td>{{ a.patient.name }}<div class="small text-muted">{{ a.patient.uhid }}</div></td>
+      <td>{{ a.ward.name|default:"-" }} {% if a.bed %}<span class="text-muted">· {{ a.bed.number }}</span>{% endif %}</td>
+      <td>{{ a.doctor.name|default:"-" }}</td>
+      <td>{{ a.admitted_on|date:"d-m-Y" }}</td>
+      <td>{% if tab == 'current' %}{{ a.expected_discharge|dmy }} {% if a.expected_discharge == today %}<span class="chip text-bg-warning">Today</span>{% elif a.expected_discharge < today %}<span class="chip text-bg-danger">Overdue</span>{% endif %}{% else %}{{ a.discharged_on|date:"d-m-Y" }}{% endif %}</td>
+      <td>{{ a.los_days }} d</td>
+      <td><span class="chip text-bg-light">{{ a.get_payer_type_display }}</span></td>
+    </tr>{% empty %}<tr><td colspan="7"><div class="empty">No records.</div></td></tr>{% endfor %}</tbody>
+  </table></div></div>
+</div>
+{% endblock %}
